@@ -22,6 +22,9 @@ INSTALLED_APPS = [
     # Third party
     'taggit',
     'import_export',
+    'django_otp',
+    'django_otp.plugins.otp_totp',
+    'django_otp.plugins.otp_static',
     # Local apps
     'core',
     'projects',
@@ -40,6 +43,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'accounts.middleware.ForcePasswordChangeMiddleware',
@@ -127,6 +131,15 @@ SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8008')
 # Applicant email flags
 APPLICANT_EMAILS_ENABLED = os.environ.get('APPLICANT_EMAILS_ENABLED', 'True').lower() in ('true', '1', 't')
 SEND_REVIEWED_EMAIL = os.environ.get('SEND_REVIEWED_EMAIL', 'True').lower() in ('true', '1', 't')
+EMAIL_SEND_IMMEDIATELY = os.environ.get('EMAIL_SEND_IMMEDIATELY', 'True').lower() in ('true', '1', 't')
+EMAIL_REPLY_TO = os.environ.get('EMAIL_REPLY_TO', '')
+EMAIL_MAX_ATTEMPTS = int(os.environ.get('EMAIL_MAX_ATTEMPTS', 3))
+BREVO_WEBHOOK_SECRET = os.environ.get('BREVO_WEBHOOK_SECRET', 'dev-webhook-secret-omnimatrix')
+DECISION_HOLD_REQUIRED = os.environ.get('DECISION_HOLD_REQUIRED', 'False').lower() in ('true', '1', 't')
+APPLICATION_RETENTION_DAYS = int(os.environ.get('APPLICATION_RETENTION_DAYS', 365))
+BACKUP_DIR = os.environ.get('BACKUP_DIR', os.path.join(BASE_DIR, 'backups'))
+BACKUP_KEEP = int(os.environ.get('BACKUP_KEEP', 14))
+REQUIRE_2FA_FOR_ADMINS = os.environ.get('REQUIRE_2FA_FOR_ADMINS', str(not DEBUG)).lower() in ('true', '1', 't')
 
 # Onboarding defaults for accepted candidates
 ONBOARDING_WHATSAPP_URL = os.environ.get('ONBOARDING_WHATSAPP_URL', 'https://chat.whatsapp.com/OmnimatrixCohort2027')

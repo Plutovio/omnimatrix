@@ -55,6 +55,7 @@ class ActivityLog(models.Model):
         ('login', 'Logged In'),
         ('logout', 'Logged Out'),
         ('review', 'Reviewed Application'),
+        ('status_change', 'Status Change'),
     ]
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
@@ -72,12 +73,61 @@ class ActivityLog(models.Model):
         return f'{self.user} {self.action} {self.model_name} at {self.timestamp}'
 
 
+class EmailOutbox(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('sending', 'Sending'),
+        ('sent', 'Sent'),
+        ('failed', 'Failed'),
+        ('cancelled', 'Cancelled'),
+    ]
+
+    recipient = models.EmailField()
+    subject = models.CharField(max_length=255)
+    html_template = models.CharField(max_length=255)
+    text_template = models.CharField(max_length=255, blank=True, null=True)
+    context = models.JSONField(default=dict, blank=True)
+    email_type = models.CharField(max_length=50)
+    dedup_key = models.CharField(max_length=150, unique=True, null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    attempts = models.PositiveIntegerField(default=0)
+    max_attempts = models.PositiveIntegerField(default=3)
+    send_after = models.DateTimeField(default=timezone.now)
+    last_error = models.TextField(blank=True)
+    attachments = models.JSONField(default=list, blank=True)
+    application = models.ForeignKey(
+        'applications.Application',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='outbox_emails'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['send_after', 'created_at']
+        indexes = [
+            models.Index(fields=['status', 'send_after']),
+        ]
+
+    def __str__(self):
+        return f'[{self.status.upper()}] {self.email_type} to {self.recipient} (Attempts: {self.attempts}/{self.max_attempts})'
+
+
 class EmailLog(models.Model):
     STATUS_CHOICES = [
         ('sent', 'Sent'),
         ('failed', 'Failed'),
     ]
 
+    outbox = models.ForeignKey(
+        EmailOutbox,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='logs'
+    )
     recipient = models.EmailField()
     subject = models.CharField(max_length=255)
     email_type = models.CharField(max_length=50)
@@ -91,6 +141,14 @@ class EmailLog(models.Model):
         blank=True,
         related_name='email_logs'
     )
+    provider_message_id = models.CharField(max_length=255, blank=True, default='')
+    bounce_type = models.CharField(
+        max_length=20,
+        blank=True,
+        default='',
+        choices=[('hard', 'Hard Bounce'), ('soft', 'Soft Bounce'), ('spam', 'Spam Complaint')]
+    )
+    bounced_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -98,4 +156,23 @@ class EmailLog(models.Model):
 
     def __str__(self):
         return f'[{self.status.upper()}] {self.email_type} to {self.recipient}'
+
+
+class EmailSuppression(models.Model):
+    REASON_CHOICES = [
+        ('unsubscribe', 'Unsubscribed'),
+        ('hard_bounce', 'Hard Bounce'),
+        ('spam', 'Spam Complaint'),
+        ('blocked', 'Blocked'),
+    ]
+
+    email = models.EmailField(unique=True)
+    reason = models.CharField(max_length=30, choices=REASON_CHOICES, default='unsubscribe')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.email} ({self.get_reason_display()})'
 

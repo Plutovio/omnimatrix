@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
-from .models import MemberProfile, LoginAttempt, ActivityLog, EmailLog
+from .models import MemberProfile, LoginAttempt, ActivityLog, EmailLog, EmailOutbox, EmailSuppression
+from django.utils import timezone
 
 
 class MemberProfileInline(admin.StackedInline):
@@ -48,6 +49,39 @@ class LoginAttemptAdmin(admin.ModelAdmin):
     list_display = ['username', 'ip_address', 'timestamp', 'success']
     list_filter = ['success']
     readonly_fields = ['username', 'ip_address', 'timestamp', 'success']
+
+
+@admin.register(EmailOutbox)
+class EmailOutboxAdmin(admin.ModelAdmin):
+    list_display = ['recipient', 'email_type', 'subject', 'status', 'attempts', 'max_attempts', 'send_after', 'created_at']
+    list_filter = ['status', 'email_type']
+    search_fields = ['recipient', 'subject', 'dedup_key']
+    readonly_fields = ['created_at', 'sent_at']
+    actions = ['retry_selected_emails', 'cancel_selected_emails']
+
+    @admin.action(description="Retry selected outbox emails (reset to pending)")
+    def retry_selected_emails(self, request, queryset):
+        count = queryset.filter(status__in=['failed', 'cancelled']).update(
+            status='pending',
+            send_after=timezone.now(),
+            last_error=''
+        )
+        self.message_user(request, f"{count} email(s) marked pending for retry.")
+
+    @admin.action(description="Cancel selected pending outbox emails")
+    def cancel_selected_emails(self, request, queryset):
+        count = queryset.filter(status='pending').update(
+            status='cancelled',
+            last_error='Cancelled by administrator in Django admin'
+        )
+        self.message_user(request, f"{count} email(s) cancelled.")
+
+
+@admin.register(EmailSuppression)
+class EmailSuppressionAdmin(admin.ModelAdmin):
+    list_display = ['email', 'reason', 'created_at']
+    list_filter = ['reason']
+    search_fields = ['email']
 
 
 @admin.register(EmailLog)
