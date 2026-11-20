@@ -61,6 +61,7 @@ class ApplicationAndInterviewTests(TestCase):
             'level_python': 'Advanced',
             'level_robotics': 'Intermediate',
             'website': '',  # Honeypot empty
+            'consent': True,
         })
         self.assertEqual(response.status_code, 302)
         created_app = Application.objects.filter(email='aarav@test.com').first()
@@ -360,6 +361,8 @@ class ApplicantEmailSystemTests(TestCase):
 
     def test_slot_booking_reschedule_cancel_workflow(self):
         """Booking, rescheduling and cancelling send candidate confirmation (with ICS) and reviewer alerts."""
+        self.candidate.status = 'shortlisted'
+        self.candidate.save()
         signer = TimestampSigner()
         token = signer.sign(str(self.candidate.id))
         booking_url = reverse('applications:book_interview', kwargs={'token': token})

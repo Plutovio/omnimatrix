@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}System & Email Health | Omnimatrix Admin{% endblock %}
+
+{% block content %}
+<div class="max-w-[1300px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-purple-900/30">
+        <div>
+            <div class="flex items-center gap-2 text-xs font-mono text-neon-green tracking-widest uppercase mb-1">
+                <span>● LIVE SYSTEM MONITOR</span>
+                <span>•</span>
+                <span>ADMIN HUB</span>
+            </div>
+            <h1 class="font-cinzel text-3xl font-black text-white">
+                SYSTEM & EMAIL <span class="glow-text-intense">HEALTH DASHBOARD</span>
+            </h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{% url 'accounts:admin_portal' %}?tab=emails" class="btn-pill-primary !text-xs !py-2 !px-4">
+                ✉️ Outbox & Logs
+            </a>
+            <a href="{% url 'accounts:admin_portal' %}" class="btn-outline !text-xs !py-2 !px-4 text-slate-300">
+                ← Admin Portal
+            </a>
+        </div>
+    </div>
+
+    <!-- Health Metrics Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <!-- Outbox Status -->
+        <div class="cyber-card p-5 border border-purple-900/40">
+            <div class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Outbox Pending</div>
+            <div class="text-3xl font-black font-cinzel {% if pending_outbox_count > 10 %}text-yellow-400{% else %}text-white{% endif %}">
+                {{ pending_outbox_count }}
+            </div>
+            <div class="text-xs font-mono text-slate-400 mt-2">
+                Stuck (>10m): <span class="{% if stuck_outbox_count %}text-red-400 font-bold{% else %}text-emerald-400{% endif %}">{{ stuck_outbox_count }}</span>
+            </div>
+            {% if oldest_pending_age %}
+            <div class="text-[10px] font-mono text-slate-500 mt-1">
+                Oldest pending: {{ oldest_pending_age }}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Worker Heartbeat -->
+        <div class="cyber-card p-5 border border-purple-900/40">
+            <div class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Worker Heartbeat</div>
+            <div class="flex items-center gap-2 mt-1">
+                <span class="inline-block w-3 h-3 rounded-full {% if last_worker_run %}bg-emerald-400 animate-pulse{% else %}bg-red-400{% endif %}"></span>
+                <span class="text-sm font-mono text-white font-bold">
+                    {% if last_worker_run %}Active{% else %}No Heartbeat{% endif %}
+                </span>
+            </div>
+            <div class="text-[10px] font-mono text-slate-400 mt-3 truncate">
+                Last run: {{ last_worker_run|default:"Never recorded" }}
+            </div>
+        </div>
+
+        <!-- Bounced & Undeliverable -->
+        <div class="cyber-card p-5 border border-purple-900/40">
+            <div class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Bounced Addresses</div>
+            <div class="text-3xl font-black font-cinzel {% if bounced_addresses_count > 0 %}text-red-400{% else %}text-emerald-400{% endif %}">
+                {{ bounced_addresses_count }}
+            </div>
+            <div class="text-xs font-mono text-slate-400 mt-2">
+                Upcoming (7d) Interviews: <span class="text-white">{{ upcoming_interviews }}</span>
+            </div>
+        </div>
+
+        <!-- Database & Backup -->
+        <div class="cyber-card p-5 border border-purple-900/40">
+            <div class="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Database Size & Backup</div>
+            <div class="text-3xl font-black font-cinzel text-white">
+                {{ db_size_mb|default:"0.0" }} <span class="text-sm font-mono text-slate-400 font-normal">MB</span>
+            </div>
+            <div class="text-[10px] font-mono text-slate-400 mt-2 truncate">
+                Last hot backup: {{ last_backup_time|default:"None recorded" }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Email Failures Table -->
+    <div class="cyber-card p-6">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-purple-900/40">
+            <h3 class="font-cinzel text-base font-bold text-white tracking-wider flex items-center gap-2">
+                <span>RECENT EMAIL FAILURES</span>
+                <span class="text-xs font-mono text-red-400">({{ last_failures|length }})</span>
+            </h3>
+            <span class="text-[10px] font-mono text-slate-400">Inspecting last 20 failed delivery attempts</span>
+        </div>
+
+        {% if last_failures %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs font-mono">
+                <thead>
+                    <tr class="text-left text-slate-400 border-b border-purple-900/30">
+                        <th class="p-3">RECIPIENT</th>
+                        <th class="p-3">TYPE</th>
+                        <th class="p-3">ERROR REASON</th>
+                        <th class="p-3">ATTEMPTED AT</th>
+                        <th class="p-3 text-right">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-purple-900/20">
+                    {% for fail in last_failures %}
+                    <tr class="hover:bg-white/[0.02]">
+                        <td class="p-3 text-white font-medium">{{ fail.recipient }}</td>
+                        <td class="p-3 text-purple-300">{{ fail.email_type }}</td>
+                        <td class="p-3 text-red-300 max-w-md truncate" title="{{ fail.error_message }}">
+                            {{ fail.error_message|default:"Connection/SMTP Failure" }}
+                        </td>
+                        <td class="p-3 text-slate-400">{{ fail.created_at|date:"M d, H:i" }}</td>
+                        <td class="p-3 text-right">
+                            {% if fail.outbox %}
+                            <form method="post" action="{% url 'accounts:admin_portal' %}" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="retry_outbox_email">
+                                <input type="hidden" name="outbox_id" value="{{ fail.outbox.id }}">
+                                <button type="submit" class="px-2.5 py-1 rounded bg-purple-900/40 border border-purple-500/30 text-purple-200 hover:text-white text-[10px]">
+                                    Retry Outbox #{{ fail.outbox.id }}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="py-10 text-center text-xs font-mono text-slate-400">
+            ✓ No recent delivery failures recorded. Outbox is running cleanly.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

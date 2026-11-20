@@ -64,13 +64,54 @@ This single command populates:
 ```bash
 python manage.py test
 ```
-Executes 38 comprehensive unit tests verifying search privacy guarantees, autocomplete JSON suggestions, interview booking race conditions, email deduplication, candidate status transitions, interview slot booking/rescheduling/cancellation, RFC .ics invites, automated reminders, spam honeypots, pitch conversions, open redirect prevention, and granular RBAC portal clearances.
+Executes 52 comprehensive unit and integration tests verifying search privacy guarantees, autocomplete JSON suggestions, interview booking race conditions, email outbox delivery, model context serialization/rehydration, deduplication keys, Brevo webhooks, decision hold workflows, interview conflicts, applicant consent, retention anonymization, hot database backups, funnel analytics, and granular RBAC portal clearances.
 
 ### 6. Run the Development Server
 ```bash
 python manage.py runserver 127.0.0.1:8008
 ```
 Visit `http://127.0.0.1:8008/` in your browser.
+
+---
+
+## 📬 Reliable Recruitment & Email System (Phases 1–6)
+
+Omnimatrix features a production-grade recruitment and email engine backed by a database-backed `EmailOutbox` queue, asynchronous background delivery, transactional audit logs (`EmailLog`), HMAC-secured Brevo webhooks, decision hold workflows, interview scheduling, applicant data privacy, and SQLite hot backups.
+
+For comprehensive DNS authentication (SPF, DKIM, DMARC), college spam filter guidelines, and Brevo setup, consult **[`docs/EMAIL_SETUP.md`](docs/EMAIL_SETUP.md)**.
+
+### Configuration & Environment Variables
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `EMAIL_BACKEND` | `django.core.mail.backends.console.EmailBackend` | Dev email backend (`smtp.EmailBackend` in prod) |
+| `EMAIL_SEND_IMMEDIATELY` | `True` (dev) / `False` (prod) | In prod (`False`), emails are queued to `EmailOutbox` for background delivery |
+| `EMAIL_REPLY_TO` | `recruitment@omnimatrix.club` | Default `Reply-To` header for applicant communications |
+| `EMAIL_MAX_ATTEMPTS` | `3` | Max retry attempts for outbox items with exponential backoff (1m, 5m, 30m) |
+| `BREVO_WEBHOOK_SECRET` | `""` | HMAC-SHA256 secret for verifying incoming Brevo bounce/spam webhooks |
+| `DECISION_HOLD_REQUIRED` | `False` (dev) | When `True`, decision status changes are held until released by Core Leads |
+| `APPLICATION_RETENTION_DAYS`| `365` | Days before rejected/completed applications are eligible for anonymization |
+| `BACKUP_DIR` | `backups` | Target directory for online SQLite hot backups |
+| `BACKUP_KEEP` | `14` | Number of recent database backup snapshots to retain |
+| `REQUIRE_2FA_FOR_ADMINS` | `not settings.DEBUG` | Enforces TOTP 2FA for Super Admins and Core Team Leads |
+
+### Background Daemons & Scheduled Tasks (Cron)
+```cron
+# 1. Asynchronous outbox email sender (runs continuously or on 10s interval)
+* * * * * cd /var/www/omnimatrix && /var/www/omnimatrix/venv/bin/python manage.py send_queued_emails >> /var/log/omnimatrix_outbox.log 2>&1
+
+# 2. Automated interview slot reminders (scans 24h and 1h windows every 15 minutes)
+*/15 * * * * cd /var/www/omnimatrix && /var/www/omnimatrix/venv/bin/python manage.py send_interview_reminders >> /var/log/omnimatrix_reminders.log 2>&1
+
+# 3. Daily SQLite database hot backup (rotates and prunes snapshots older than 14 days)
+0 2 * * * cd /var/www/omnimatrix && /var/www/omnimatrix/venv/bin/python manage.py backup_db >> /var/log/omnimatrix_backup.log 2>&1
+
+# 4. Weekly applicant privacy retention cleaner (anonymizes candidates older than retention threshold)
+0 3 * * 0 cd /var/www/omnimatrix && /var/www/omnimatrix/venv/bin/python manage.py anonymize_old_applications --apply >> /var/log/omnimatrix_privacy.log 2>&1
+```
+
+### System Health & Monitoring
+Authenticated Core Team Leads and Super Admins can monitor queue depth, bounce rates, background worker heartbeat, database backup status, and recent delivery failures in real time via the **System Health Dashboard** at:
+`http://127.0.0.1:8008/admin-portal/health/`
 
 ---
 

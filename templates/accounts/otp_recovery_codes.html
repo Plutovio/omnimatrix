@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}2FA Backup Recovery Codes | Omnimatrix{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+    <div class="w-full max-w-lg glass-card p-8 md:p-10 rounded-3xl border border-yellow-500/30 animate-fade-in">
+        <div class="text-center mb-6">
+            <div class="text-5xl mb-3">🔑</div>
+            <h1 class="text-2xl font-black text-white font-cinzel tracking-wider">SAVE YOUR BACKUP CODES</h1>
+            <p class="text-xs text-yellow-400 font-mono mt-1">Keep these in a safe place</p>
+        </div>
+
+        <p class="text-xs text-slate-300 font-mono mb-4 leading-relaxed">
+            If you lose access to your authenticator app, each of the single-use backup recovery codes below can be used to log into your account:
+        </p>
+
+        <div class="p-4 rounded-xl bg-black/60 border border-yellow-500/30 font-mono text-center space-y-1 my-4">
+            {% for code in recovery_codes %}
+            <div class="text-yellow-300 font-bold tracking-widest text-sm select-all">{{ code }}</div>
+            {% endfor %}
+        </div>
+
+        <p class="text-[11px] text-slate-400 font-mono mb-6">
+            Each code can only be used once. Copy or write them down before proceeding.
+        </p>
+
+        <a href="{{ next_url }}" class="btn-pill-primary w-full justify-center !py-3 !text-xs font-mono tracking-wider">
+            <span>I HAVE SAVED MY CODES • CONTINUE</span>
+            <span>↗</span>
+        </a>
+    </div>
+</div>
+{% endblock %}
