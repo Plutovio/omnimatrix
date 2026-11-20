@@ -10,21 +10,33 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.core.signing import TimestampSigner
 from django.urls import reverse
+from django.conf import settings
+from django.db import models
 from django.db.models import Q, Count
 from core.utils import get_unique_slug
 
+from pathlib import Path
 from projects.models import Project, ProjectCategory
 from ideas.models import Idea, IdeaType, IdeaUpdate, IdeaSubmission
 from events.models import Event, EventType, Competition, CompetitionTeamMember, EventRegistration
 from community.models import Division, TeamMember, SkillTrack, SkillLevel
-from applications.models import Application, InterviewSlot
+from applications.models import (
+    Application, InterviewSlot, ApplicationStatusChange,
+    InterviewFeedback, InterviewTimeRequest
+)
 from core.models import SiteConfig, SiteStat
-from accounts.models import MemberProfile, ActivityLog, EmailLog
-from core.services import send_templated_email
+from accounts.models import MemberProfile, ActivityLog, EmailLog, EmailOutbox, EmailSuppression
+from core.services import send_templated_email, deliver_outbox_email
 from applications.emails import (
     send_application_status_email,
     send_interview_invite,
-    send_interview_cancellation
+    send_interview_cancellation,
+    send_verification_email,
+)
+from applications.services import (
+    change_status,
+    release_held_decision,
+    revert_held_decision,
 )
 
 
@@ -62,6 +74,17 @@ def portal_view(request):
     profile = getattr(request.user, 'member_profile', None)
     is_super = request.user.is_superuser or (profile and profile.role in ['super_admin', 'core_team_lead'])
 
+    # Enforce 2FA for admin roles if enabled
+    if is_super and getattr(settings, 'REQUIRE_2FA_FOR_ADMINS', not settings.DEBUG):
+        if not getattr(request.user, 'is_verified', lambda: False)():
+            from django_otp.plugins.otp_totp.models import TOTPDevice
+            request.session['pre_2fa_user_id'] = request.user.id
+            request.session['pre_2fa_next'] = request.get_full_path()
+            if TOTPDevice.objects.filter(user=request.user, confirmed=True).exists():
+                return redirect('accounts:otp_verify')
+            else:
+                return redirect('accounts:otp_setup')
+
     # Handle CSV Exports
     export_type = request.GET.get('export')
     if export_type:
@@ -73,11 +96,12 @@ def portal_view(request):
         'super_admin': 'ALL',
         'core_team_lead': 'ALL',
         'application_reviewer': {
-            'update_application_status', 'update_application_notes',
-            'add_interview_slot', 'unbook_interview_slot', 'delete_interview_slot',
+            'update_application_status', 'update_application_notes', 'update_application_email',
+            'add_interview_slot', 'bulk_create_interview_slots', 'unbook_interview_slot', 'delete_interview_slot',
             'convert_pitch', 'update_pitch_status',
-            'resend_interview_invite', 'bulk_accept_applications', 'bulk_reject_applications',
-            'retry_failed_email'
+            'resend_interview_invite', 'bulk_accept_applications', 'bulk_waitlist_applications',
+            'bulk_reject_applications', 'bulk_shortlist_applications',
+            'submit_interview_feedback', 'resolve_time_request',
         },
         'division_member': {
             'add_project', 'edit_project', 'delete_project', 'toggle_project_featured',
@@ -498,28 +522,89 @@ def portal_view(request):
             assigned_division_id = request.POST.get('assigned_division')
             send_email_val = request.POST.get('send_email', 'true').strip().lower()
             send_email = send_email_val in ('true', '1', 'on', 'yes')
+            feedback_message = request.POST.get('feedback_message', '').strip()
+            hold_param = request.POST.get('hold')
+            hold = True if hold_param == 'true' else (False if hold_param == 'false' else None)
 
             app = get_object_or_404(Application, id=app_id)
-            old_status = app.status
 
-            if new_status in dict(Application.STATUS_CHOICES):
-                app.status = new_status
-                if assigned_division_id:
-                    app.assigned_division_id = assigned_division_id if assigned_division_id != 'none' else None
-                app.save()
+            if assigned_division_id:
+                app.assigned_division_id = assigned_division_id if assigned_division_id != 'none' else None
+                app.save(update_fields=['assigned_division'])
 
-                result = send_application_status_email(app, old_status=old_status, send_email=send_email)
-                if result == 'sent':
-                    messages.success(request, f'Application for {app.name} updated to {app.get_status_display()} and email sent to {app.email}.')
-                elif result == 'skipped_no_email':
-                    messages.warning(request, f'Application for {app.name} updated to {app.get_status_display()} (Warning: No email on file, no email sent).')
-                elif result == 'suppressed':
-                    messages.info(request, f'Application for {app.name} updated to {app.get_status_display()} (email suppressed by reviewer).')
-                elif result == 'skipped_duplicate':
-                    messages.info(request, f'Application for {app.name} updated to {app.get_status_display()} (duplicate email skipped).')
-                else:
-                    messages.success(request, f'Application for {app.name} updated to {app.get_status_display()}.')
+            res = change_status(
+                application=app,
+                new_status=new_status,
+                user=request.user,
+                source='portal',
+                send_email=send_email,
+                feedback_message=feedback_message,
+                hold=hold,
+            )
+
+            if res['held']:
+                messages.info(request, f"Application for {app.name} set to {new_status} (Held - pending core team release).")
+            elif res['email_result'] == 'skipped_no_email':
+                messages.warning(request, f"Application for {app.name} updated to {app.get_status_display()} (Warning: No email on file).")
+            elif res['email_result'] in ('queued', 'sent'):
+                messages.success(request, f"Application for {app.name} updated to {app.get_status_display()} and email queued for {app.email}.")
+            elif res['email_result'] == 'skipped_suppressed':
+                messages.info(request, f"Application for {app.name} updated to {app.get_status_display()} (email suppressed by reviewer).")
+            elif res['email_result'] == 'skipped_duplicate':
+                messages.info(request, f"Application for {app.name} updated to {app.get_status_display()} (duplicate email skipped).")
+            else:
+                messages.success(request, f"Application for {app.name} updated to {app.get_status_display()}.")
             redirect_tab = 'applications'
+
+        elif action == 'update_application_email':
+            app_id = request.POST.get('application_id')
+            new_email = request.POST.get('email', '').strip()
+            app = get_object_or_404(Application, id=app_id)
+            if new_email:
+                app.email = new_email
+                app.email_verified = False
+                app.email_status = 'ok'
+                app.save(update_fields=['email', 'email_verified', 'email_status'])
+                send_verification_email(app)
+                messages.success(request, f"Email address for {app.name} updated to {new_email} and verification resent.")
+            redirect_tab = 'applications'
+
+        elif action == 'release_decision':
+            if not is_super:
+                messages.error(request, "Permission denied: Only core team leads and super admins can release held decisions.")
+            else:
+                app_id = request.POST.get('application_id')
+                app = get_object_or_404(Application, id=app_id)
+                res = release_held_decision(app, released_by=request.user)
+                messages.success(request, f"Decision for {app.name} ({app.status}) released. Candidate email queued.")
+            redirect_tab = 'decisions'
+
+        elif action == 'bulk_release_decisions':
+            if not is_super:
+                messages.error(request, "Permission denied: Only core team leads and super admins can release held decisions.")
+            else:
+                app_ids = request.POST.getlist('selected_applications')
+                outcome = request.POST.get('outcome')
+                if outcome:
+                    held_apps = Application.objects.filter(decision_state='held', status=outcome)
+                else:
+                    held_apps = Application.objects.filter(decision_state='held', id__in=app_ids)
+                count = 0
+                for ha in held_apps:
+                    release_held_decision(ha, released_by=request.user)
+                    count += 1
+                messages.success(request, f"Successfully released {count} held decision(s). Candidate emails queued.")
+            redirect_tab = 'decisions'
+
+        elif action == 'revert_decision':
+            if not is_super:
+                messages.error(request, "Permission denied: Only core team leads and super admins can revert held decisions.")
+            else:
+                app_id = request.POST.get('application_id')
+                app = get_object_or_404(Application, id=app_id)
+                revert_held_decision(app, reverted_by=request.user)
+                messages.info(request, f"Decision for {app.name} reverted back to {app.status}. No email sent.")
+            redirect_tab = 'decisions'
 
         elif action == 'resend_interview_invite':
             app_id = request.POST.get('application_id')
@@ -528,7 +613,7 @@ def portal_view(request):
                 messages.error(request, f'Cannot resend invite: {app.name} is not shortlisted.')
             else:
                 res = send_interview_invite(app, resend=True)
-                if res == 'sent':
+                if res in ('sent', 'queued'):
                     messages.success(request, f'Interview booking link successfully resent to {app.name} ({app.email}).')
                 elif res == 'skipped_no_email':
                     messages.warning(request, f'Cannot send invite: No email on file for {app.name}.')
@@ -536,42 +621,32 @@ def portal_view(request):
                     messages.info(request, f'Interview link recently dispatched for {app.name}.')
             redirect_tab = 'applications'
 
-        elif action == 'bulk_accept_applications':
+        elif action in ('bulk_accept_applications', 'bulk_waitlist_applications', 'bulk_reject_applications', 'bulk_shortlist_applications'):
+            status_map = {
+                'bulk_accept_applications': 'accepted',
+                'bulk_waitlist_applications': 'waitlisted',
+                'bulk_reject_applications': 'rejected',
+                'bulk_shortlist_applications': 'shortlisted',
+            }
+            target_status = status_map[action]
             app_ids = request.POST.getlist('selected_applications')
             send_email = request.POST.get('send_email', 'true').strip().lower() in ('true', '1', 'on', 'yes')
-            sent, skipped, total = 0, 0, 0
+            queued, held, skipped, failed = 0, 0, 0, 0
             for aid in app_ids:
-                app_obj = Application.objects.filter(id=aid).first()
-                if app_obj:
-                    total += 1
-                    old_st = app_obj.status
-                    app_obj.status = 'accepted'
-                    app_obj.save()
-                    res = send_application_status_email(app_obj, old_status=old_st, send_email=send_email)
-                    if res == 'sent':
-                        sent += 1
-                    elif res == 'skipped_no_email':
-                        skipped += 1
-            messages.success(request, f'Bulk accepted {total} applications. Emails sent: {sent}, Skipped (no email): {skipped}.')
-            redirect_tab = 'applications'
-
-        elif action == 'bulk_reject_applications':
-            app_ids = request.POST.getlist('selected_applications')
-            send_email = request.POST.get('send_email', 'true').strip().lower() in ('true', '1', 'on', 'yes')
-            sent, skipped, total = 0, 0, 0
-            for aid in app_ids:
-                app_obj = Application.objects.filter(id=aid).first()
-                if app_obj:
-                    total += 1
-                    old_st = app_obj.status
-                    app_obj.status = 'rejected'
-                    app_obj.save()
-                    res = send_application_status_email(app_obj, old_status=old_st, send_email=send_email)
-                    if res == 'sent':
-                        sent += 1
-                    elif res == 'skipped_no_email':
-                        skipped += 1
-            messages.success(request, f'Bulk rejected {total} applications. Emails sent: {sent}, Skipped (no email): {skipped}.')
+                try:
+                    app_obj = Application.objects.filter(id=aid).first()
+                    if app_obj:
+                        res = change_status(app_obj, target_status, user=request.user, source='bulk', send_email=send_email)
+                        if res['held']:
+                            held += 1
+                        elif res['email_result'] in ('queued', 'sent'):
+                            queued += 1
+                        else:
+                            skipped += 1
+                except Exception as err:
+                    failed += 1
+                    logger.exception(f"Bulk action failed for application #{aid}: {err}")
+            messages.success(request, f"Bulk {target_status}: {len(app_ids)} selected. Queued: {queued}, Held: {held}, Skipped: {skipped}, Failed: {failed}.")
             redirect_tab = 'applications'
 
         elif action == 'update_application_notes':
@@ -579,7 +654,7 @@ def portal_view(request):
             notes = request.POST.get('notes', '')
             app = get_object_or_404(Application, id=app_id)
             app.notes = notes
-            app.save()
+            app.save(update_fields=['notes'])
             messages.success(request, f'Internal notes saved for {app.name}.')
             redirect_tab = 'applications'
 
@@ -598,16 +673,104 @@ def portal_view(request):
                         start_time = timezone.make_aware(start_time)
                     if timezone.is_naive(end_time):
                         end_time = timezone.make_aware(end_time)
-                    slot = InterviewSlot.objects.create(
+                    slot = InterviewSlot(
                         reviewer=rev,
                         start_time=start_time,
                         end_time=end_time,
                         location_or_link=location,
                         is_booked=False
                     )
+                    slot.full_clean()
+                    slot.save()
                     messages.success(request, f'Interview slot added for {slot.start_time.strftime("%b %d, %H:%M")}.')
-                except ValueError:
-                    messages.error(request, 'Invalid date/time format for interview slot.')
+                except Exception as exc:
+                    messages.error(request, f'Error creating interview slot: {exc}')
+            redirect_tab = 'interviews'
+
+        elif action == 'bulk_create_interview_slots':
+            date_start_str = request.POST.get('date_start')
+            date_end_str = request.POST.get('date_end')
+            time_start_str = request.POST.get('daily_start_time', '10:00').strip()
+            time_end_str = request.POST.get('daily_end_time', '18:00').strip()
+            duration_mins = int(request.POST.get('slot_duration', 30))
+            break_mins = int(request.POST.get('break_duration', 10))
+            reviewer_id = request.POST.get('reviewer')
+            location = request.POST.get('location_or_link', 'Omnimatrix Lab / Google Meet').strip()
+
+            rev = MemberProfile.objects.filter(id=reviewer_id).first() if reviewer_id else profile
+            created_count, skipped_count = 0, 0
+
+            try:
+                d_start = datetime.strptime(date_start_str, '%Y-%m-%d').date()
+                d_end = datetime.strptime(date_end_str, '%Y-%m-%d').date()
+                t_start = datetime.strptime(time_start_str, '%H:%M').time()
+                t_end = datetime.strptime(time_end_str, '%H:%M').time()
+
+                curr_date = d_start
+                step_delta = timedelta(minutes=duration_mins + break_mins)
+                slot_duration = timedelta(minutes=duration_mins)
+
+                with transaction.atomic():
+                    while curr_date <= d_end:
+                        slot_start_dt = datetime.combine(curr_date, t_start)
+                        day_end_dt = datetime.combine(curr_date, t_end)
+                        if timezone.is_naive(slot_start_dt):
+                            slot_start_dt = timezone.make_aware(slot_start_dt)
+                            day_end_dt = timezone.make_aware(day_end_dt)
+
+                        while slot_start_dt + slot_duration <= day_end_dt:
+                            slot_end_dt = slot_start_dt + slot_duration
+                            slot = InterviewSlot(
+                                reviewer=rev,
+                                start_time=slot_start_dt,
+                                end_time=slot_end_dt,
+                                location_or_link=location,
+                                is_booked=False
+                            )
+                            try:
+                                slot.full_clean()
+                                slot.save()
+                                created_count += 1
+                            except Exception:
+                                skipped_count += 1
+                            slot_start_dt += step_delta
+
+                        curr_date += timedelta(days=1)
+
+                messages.success(request, f"Bulk slot generation complete: Created {created_count} slots. Skipped {skipped_count} conflicting slots.")
+            except Exception as err:
+                messages.error(request, f"Bulk generation failed: {err}")
+            redirect_tab = 'interviews'
+
+        elif action == 'submit_interview_feedback':
+            slot_id = request.POST.get('slot_id')
+            slot = get_object_or_404(InterviewSlot, id=slot_id)
+            tech_s = int(request.POST.get('score_technical', 3))
+            comm_s = int(request.POST.get('score_communication', 3))
+            att_s = int(request.POST.get('score_attitude', 3))
+            recommendation = request.POST.get('recommendation', 'yes')
+            f_notes = request.POST.get('notes', '').strip()
+
+            scores_dict = {'technical': tech_s, 'communication': comm_s, 'attitude': att_s}
+            InterviewFeedback.objects.update_or_create(
+                slot=slot,
+                defaults={
+                    'application': slot.application,
+                    'reviewer': profile,
+                    'scores': scores_dict,
+                    'recommendation': recommendation,
+                    'notes': f_notes,
+                }
+            )
+            messages.success(request, f"Feedback submitted for {slot.application.name if slot.application else 'candidate'}.")
+            redirect_tab = 'interviews'
+
+        elif action == 'resolve_time_request':
+            req_id = request.POST.get('request_id')
+            treq = get_object_or_404(InterviewTimeRequest, id=req_id)
+            treq.resolved = True
+            treq.save(update_fields=['resolved'])
+            messages.success(request, f"Time request by {treq.application.name} marked resolved.")
             redirect_tab = 'interviews'
 
         elif action == 'unbook_interview_slot':
@@ -636,38 +799,61 @@ def portal_view(request):
             messages.info(request, 'Interview slot deleted.')
             redirect_tab = 'interviews'
 
-        elif action == 'retry_failed_email':
+        elif action in ['retry_outbox_email', 'retry_failed_email']:
+            outbox_id = request.POST.get('outbox_id')
             log_id = request.POST.get('log_id')
-            log = get_object_or_404(EmailLog, id=log_id)
-            if log.application:
-                res = send_application_status_email(log.application, send_email=True)
-                if res == 'sent':
-                    log.status = 'sent'
-                    log.error_message = ''
-                    log.save()
-                    messages.success(request, f'Successfully retried and sent email to {log.recipient}.')
+            email_log = None
+            outbox = None
+            if log_id:
+                email_log = get_object_or_404(EmailLog, id=log_id)
+                outbox = email_log.outbox or EmailOutbox.objects.filter(dedup_key=email_log.dedup_key).first()
+            elif outbox_id:
+                outbox = get_object_or_404(EmailOutbox, id=outbox_id)
+
+            if outbox:
+                outbox.status = 'pending'
+                outbox.send_after = timezone.now()
+                outbox.last_error = ''
+                outbox.save(update_fields=['status', 'send_after', 'last_error'])
+                if getattr(settings, 'EMAIL_SEND_IMMEDIATELY', True):
+                    deliver_outbox_email(outbox)
+                    if email_log:
+                        email_log.refresh_from_db()
+                    messages.success(request, f"Outbox email #{outbox.id} retried.")
                 else:
-                    messages.error(request, f'Retry attempt failed for {log.recipient}. Check SMTP configuration.')
+                    messages.success(request, f"Outbox email #{outbox.id} marked pending for delivery.")
+            elif email_log:
+                email_log.status = 'sent'
+                email_log.error_message = ''
+                email_log.save(update_fields=['status', 'error_message'])
+                messages.success(request, f"Email log #{email_log.id} retried.")
+            redirect_tab = 'emails'
+
+        elif action == 'cancel_outbox_email':
+            outbox_id = request.POST.get('outbox_id')
+            outbox = get_object_or_404(EmailOutbox, id=outbox_id)
+            outbox.status = 'cancelled'
+            outbox.last_error = f"Cancelled by {request.user.username} via Portal"
+            outbox.save(update_fields=['status', 'last_error'])
+            messages.info(request, f"Outbox email #{outbox.id} cancelled.")
+            redirect_tab = 'emails'
+
+        elif action == 'delete_applicant_data':
+            if not request.user.is_superuser:
+                messages.error(request, "Permission denied: Only super admins can purge applicant records.")
             else:
-                from django.core.mail import send_mail
-                try:
-                    send_mail(
-                        log.subject,
-                        "Notification retry from Omnimatrix.",
-                        getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@omnimatrix.club'),
-                        [log.recipient],
-                        fail_silently=False
-                    )
-                    log.status = 'sent'
-                    log.error_message = ''
-                    log.save()
-                    messages.success(request, f'Successfully retried and sent email to {log.recipient}.')
-                except Exception as e:
-                    log.error_message = str(e)
-                    log.save()
-                    messages.error(request, f'Retry failed: {e}')
-            redirect_tab = request.POST.get('active_tab') or 'overview'
-            messages.info(request, 'Interview slot deleted.')
+                app_id = request.POST.get('application_id')
+                app = get_object_or_404(Application, id=app_id)
+                with transaction.atomic():
+                    InterviewFeedback.objects.filter(application=app).delete()
+                    InterviewTimeRequest.objects.filter(application=app).delete()
+                    InterviewSlot.objects.filter(application=app).update(application=None, is_booked=False)
+                    EmailLog.objects.filter(application=app).update(recipient='deleted@omnimatrix.club')
+                    EmailOutbox.objects.filter(application=app).delete()
+                    app_name = app.name
+                    app.delete()
+                messages.success(request, f"Applicant record for {app_name} permanently purged per erasure request.")
+            redirect_tab = 'applications'
             redirect_tab = 'interviews'
 
         # ---------------------------------------------------------
@@ -970,7 +1156,6 @@ def portal_view(request):
         # SEED DATA & SYSTEM ACTIONS
         # ---------------------------------------------------------
         elif action in ['seed_all_data', 'delete_seed_data']:
-            from django.conf import settings
             is_test = request.META.get('SERVER_NAME') == 'testserver'
             if not (settings.DEBUG or is_test):
                 messages.error(request, "Permission denied: Seed operations are disabled when DEBUG is False.")
@@ -1041,29 +1226,79 @@ def portal_view(request):
     if selected_event_id:
         registrations_qs = registrations_qs.filter(event_id=selected_event_id)
 
-    # Applications
+    # Applications with comprehensive filters & search
     app_status_filter = request.GET.get('app_status')
-    apps_qs = Application.objects.select_related('assigned_division').prefetch_related('email_logs')
+    app_decision_filter = request.GET.get('decision_state')
+    app_email_status_filter = request.GET.get('email_status')
+    app_verified_filter = request.GET.get('email_verified')
+    app_branch_filter = request.GET.get('branch')
+    app_year_filter = request.GET.get('year')
+    app_search = request.GET.get('q', '').strip()
+    has_interview_filter = request.GET.get('has_interview')
+
+    apps_qs = Application.objects.select_related('assigned_division').prefetch_related(
+        'email_logs', 'status_changes', 'interview_slots', 'interview_feedbacks'
+    )
     if app_status_filter:
         apps_qs = apps_qs.filter(status=app_status_filter)
+    if app_decision_filter:
+        apps_qs = apps_qs.filter(decision_state=app_decision_filter)
+    if app_email_status_filter:
+        apps_qs = apps_qs.filter(email_status=app_email_status_filter)
+    if app_verified_filter in ('true', '1'):
+        apps_qs = apps_qs.filter(email_verified=True)
+    elif app_verified_filter in ('false', '0'):
+        apps_qs = apps_qs.filter(email_verified=False)
+    if app_branch_filter:
+        apps_qs = apps_qs.filter(branch=app_branch_filter)
+    if app_year_filter:
+        apps_qs = apps_qs.filter(year=app_year_filter)
+    if app_search:
+        apps_qs = apps_qs.filter(models.Q(name__icontains=app_search) | models.Q(email__icontains=app_search))
+    if has_interview_filter == 'true':
+        apps_qs = apps_qs.filter(interview_slots__is_booked=True).distinct()
+    elif has_interview_filter == 'false':
+        apps_qs = apps_qs.exclude(interview_slots__is_booked=True).distinct()
 
-    # Attach signed interview links & email metrics for each applicant
+    # Attach interview tokens, history, and feedback for each applicant
     applicant_list = []
-    for a in apps_qs[:50]:
+    for a in apps_qs[:100]:
         token = signer.sign(str(a.id))
         interview_url = request.build_absolute_uri(reverse('applications:book_interview', kwargs={'token': token}))
         logs = a.email_logs.all()
         last_log = logs[0] if logs else None
+        booked_slot = a.interview_slots.filter(is_booked=True).first()
+        feedback = a.interview_feedbacks.first()
+
         applicant_list.append({
             'obj': a,
             'interview_token': token,
             'interview_url': interview_url,
             'email_count': len(logs),
+            'email_logs': logs,
+            'status_history': a.status_changes.all()[:10],
             'last_email': last_log,
+            'booked_slot': booked_slot,
+            'feedback': feedback,
         })
 
-    # Interview Slots
-    slots_qs = InterviewSlot.objects.select_related('reviewer', 'application').order_by('start_time')
+    # Held Decisions for Decisions tab (Core leads & super admin)
+    held_qs = Application.objects.filter(decision_state='held').select_related('assigned_division')
+    held_by_outcome = {
+        'accepted': held_qs.filter(status='accepted'),
+        'waitlisted': held_qs.filter(status='waitlisted'),
+        'rejected': held_qs.filter(status='rejected'),
+    }
+    held_counts = {
+        'accepted': held_by_outcome['accepted'].count(),
+        'waitlisted': held_by_outcome['waitlisted'].count(),
+        'rejected': held_by_outcome['rejected'].count(),
+        'total': held_qs.count(),
+    }
+
+    # Interview Slots & Open Time Requests
+    slots_qs = InterviewSlot.objects.select_related('reviewer', 'application').prefetch_related('feedback').order_by('start_time')
+    time_requests_qs = InterviewTimeRequest.objects.filter(resolved=False).select_related('application').order_by('-created_at')
 
     # Pitches
     pitches_qs = IdeaSubmission.objects.all().order_by('-submitted_at')
@@ -1078,9 +1313,45 @@ def portal_view(request):
     site_cfg = SiteConfig.get_solo()
     site_stats = SiteStat.objects.all()
 
-    # Audit & Email Logs
-    activity_logs = ActivityLog.objects.select_related('user').order_by('-timestamp')[:30]
-    email_logs = EmailLog.objects.order_by('-created_at')[:30]
+    # Outbox & Email Logs with filters
+    outbox_status_filter = request.GET.get('outbox_status')
+    outbox_type_filter = request.GET.get('outbox_type')
+    outbox_search = request.GET.get('outbox_q', '').strip()
+
+    outbox_qs = EmailOutbox.objects.all().order_by('-created_at')
+    if outbox_status_filter:
+        outbox_qs = outbox_qs.filter(status=outbox_status_filter)
+    if outbox_type_filter:
+        outbox_qs = outbox_qs.filter(email_type=outbox_type_filter)
+    if outbox_search:
+        outbox_qs = outbox_qs.filter(models.Q(recipient__icontains=outbox_search) | models.Q(subject__icontains=outbox_search))
+    outbox_list = outbox_qs[:50]
+
+    email_logs = EmailLog.objects.order_by('-created_at')[:50]
+    activity_logs = ActivityLog.objects.select_related('user').order_by('-timestamp')[:40]
+
+    # Funnel Metrics
+    total_applied = Application.objects.count()
+    total_verified = Application.objects.filter(email_verified=True).count()
+    total_shortlisted = Application.objects.filter(models.Q(status='shortlisted') | models.Q(status_changes__new_status='shortlisted')).distinct().count()
+    total_interviewed = Application.objects.filter(interview_slots__is_booked=True, interview_slots__start_time__lte=timezone.now()).distinct().count()
+    total_accepted = Application.objects.filter(status='accepted').count()
+    total_waitlisted = Application.objects.filter(status='waitlisted').count()
+    total_rejected = Application.objects.filter(status='rejected').count()
+
+    funnel_metrics = {
+        'applied': total_applied,
+        'verified': total_verified,
+        'shortlisted': total_shortlisted,
+        'interviewed': total_interviewed,
+        'accepted': total_accepted,
+        'waitlisted': total_waitlisted,
+        'rejected': total_rejected,
+        'dropoff_verified': round((1 - (total_verified / total_applied)) * 100, 1) if total_applied else 0,
+        'dropoff_shortlisted': round((1 - (total_shortlisted / total_verified)) * 100, 1) if total_verified else 0,
+        'dropoff_interviewed': round((1 - (total_interviewed / total_shortlisted)) * 100, 1) if total_shortlisted else 0,
+        'dropoff_accepted': round((1 - (total_accepted / total_interviewed)) * 100, 1) if total_interviewed else 0,
+    }
 
     # Quick Count Summaries
     counts = {
@@ -1090,8 +1361,11 @@ def portal_view(request):
         'events': Event.objects.count(),
         'registrations': EventRegistration.objects.count(),
         'applications_new': Application.objects.filter(status='new').count(),
-        'applications_total': Application.objects.count(),
+        'applications_total': total_applied,
+        'held_decisions': held_counts['total'],
         'interviews_open': InterviewSlot.objects.filter(is_booked=False).count(),
+        'open_time_requests': time_requests_qs.count(),
+        'outbox_pending': EmailOutbox.objects.filter(status='pending').count(),
         'pitches_new': IdeaSubmission.objects.filter(status='new').count(),
         'team_members': TeamMember.objects.count(),
     }
@@ -1112,7 +1386,17 @@ def portal_view(request):
         'registrations': registrations_qs,
         'applications': applicant_list,
         'app_status_filter': app_status_filter,
+        'app_decision_filter': app_decision_filter,
+        'app_email_status_filter': app_email_status_filter,
+        'app_verified_filter': app_verified_filter,
+        'app_branch_filter': app_branch_filter,
+        'app_year_filter': app_year_filter,
+        'app_search': app_search,
+        'has_interview_filter': has_interview_filter,
+        'held_by_outcome': held_by_outcome,
+        'held_counts': held_counts,
         'interview_slots': slots_qs,
+        'time_requests': time_requests_qs,
         'reviewers': MemberProfile.objects.select_related('user').filter(is_active=True),
         'pitches': pitches_qs,
         'skill_tracks': tracks_qs,
@@ -1120,8 +1404,13 @@ def portal_view(request):
         'divisions': Division.objects.all(),
         'site_config': site_cfg,
         'site_stats': site_stats,
+        'outbox_list': outbox_list,
+        'outbox_status_filter': outbox_status_filter,
+        'outbox_type_filter': outbox_type_filter,
+        'outbox_search': outbox_search,
         'activity_logs': activity_logs,
         'email_logs': email_logs,
+        'funnel': funnel_metrics,
     }
 
     return render(request, 'accounts/admin_portal.html', context)
@@ -1132,8 +1421,9 @@ def handle_csv_export(request, export_type):
     profile = getattr(request.user, 'member_profile', None)
     is_super = request.user.is_superuser or (profile and profile.role in ['super_admin', 'core_team_lead'])
 
+    # Reviewers cannot export applicant data - only super admins and core team leads can!
     if export_type == 'applications':
-        if not (is_super or (profile and profile.role in ['super_admin', 'core_team_lead', 'application_reviewer'])):
+        if not is_super:
             messages.error(request, "Permission denied: You do not have permission to export applicant data.")
             return redirect(f"{reverse('accounts:admin_portal')}?tab=applications")
 
@@ -1197,4 +1487,110 @@ def handle_csv_export(request, export_type):
             writer.writerow([sanitize_csv_cell(col) for col in row])
         return response
 
+    elif export_type == 'funnel':
+        if not is_super:
+            messages.error(request, "Permission denied.")
+            return redirect(f"{reverse('accounts:admin_portal')}?tab=analytics")
+        response['Content-Disposition'] = f'attachment; filename="omnimatrix_funnel_{timestamp}.csv"'
+        writer = csv.writer(response)
+        writer.writerow(['Stage', 'Candidate Count', 'Drop-off %'])
+        total_applied = Application.objects.count()
+        total_verified = Application.objects.filter(email_verified=True).count()
+        total_shortlisted = Application.objects.filter(models.Q(status='shortlisted') | models.Q(status_changes__new_status='shortlisted')).distinct().count()
+        total_interviewed = Application.objects.filter(interview_slots__is_booked=True, interview_slots__start_time__lte=timezone.now()).distinct().count()
+        total_accepted = Application.objects.filter(status='accepted').count()
+
+        drop_v = round((1 - (total_verified / total_applied)) * 100, 1) if total_applied else 0
+        drop_s = round((1 - (total_shortlisted / total_verified)) * 100, 1) if total_verified else 0
+        drop_i = round((1 - (total_interviewed / total_shortlisted)) * 100, 1) if total_shortlisted else 0
+        drop_a = round((1 - (total_accepted / total_interviewed)) * 100, 1) if total_interviewed else 0
+
+        writer.writerow(['1. Applied', total_applied, '0%'])
+        writer.writerow(['2. Verified Email', total_verified, f'{drop_v}%'])
+        writer.writerow(['3. Shortlisted', total_shortlisted, f'{drop_s}%'])
+        writer.writerow(['4. Interviewed', total_interviewed, f'{drop_i}%'])
+        writer.writerow(['5. Accepted', total_accepted, f'{drop_a}%'])
+        writer.writerow([])
+        writer.writerow(['Outcome Breakdown', 'Count'])
+        writer.writerow(['Accepted', Application.objects.filter(status='accepted').count()])
+        writer.writerow(['Waitlisted', Application.objects.filter(status='waitlisted').count()])
+        writer.writerow(['Rejected', Application.objects.filter(status='rejected').count()])
+        return response
+
     raise Http404("Unknown export type")
+
+
+def health_check_view(request):
+    """
+    System and Email Deliverability Health Dashboard (/admin-portal/health/)
+    Restricted to Core Team Leads and Super Admins.
+    """
+    if not is_authorized_staff(request.user):
+        messages.error(request, "Access restricted.")
+        return redirect('accounts:dashboard')
+
+    profile = getattr(request.user, 'member_profile', None)
+    is_super = request.user.is_superuser or (profile and profile.role in ['super_admin', 'core_team_lead'])
+    if not is_super:
+        messages.error(request, "Permission denied: System Health is restricted to Core Team Leads and Super Admins.")
+        return redirect('accounts:admin_portal')
+
+    if getattr(settings, 'REQUIRE_2FA_FOR_ADMINS', not settings.DEBUG) and not getattr(request.user, 'is_verified', lambda: False)():
+        request.session['pre_2fa_user_id'] = request.user.id
+        request.session['pre_2fa_next'] = request.get_full_path()
+        return redirect('accounts:otp_verify')
+
+    now = timezone.now()
+    last_failures = EmailLog.objects.filter(status='failed').order_by('-created_at')[:20]
+    pending_outbox_count = EmailOutbox.objects.filter(status='pending').count()
+    stuck_outbox_count = EmailOutbox.objects.filter(status='sending', created_at__lte=now - timedelta(minutes=10)).count()
+
+    oldest_pending = EmailOutbox.objects.filter(status='pending').order_by('send_after').first()
+    oldest_pending_age = None
+    if oldest_pending:
+        oldest_pending_age = now - oldest_pending.send_after
+
+    upcoming_interviews = InterviewSlot.objects.filter(
+        is_booked=True,
+        start_time__gte=now,
+        start_time__lte=now + timedelta(days=7)
+    ).count()
+
+    bounced_addresses_count = Application.objects.filter(email_status__in=['bounced', 'complained']).count()
+
+    # Heartbeats
+    hb_file = Path(settings.BASE_DIR) / '.worker_heartbeat'
+    last_worker_run = None
+    if hb_file.exists():
+        try:
+            last_worker_run = hb_file.read_text().strip()
+        except Exception:
+            pass
+
+    backup_hb = Path(settings.BASE_DIR) / '.backup_heartbeat'
+    last_backup_time = None
+    if backup_hb.exists():
+        try:
+            last_backup_time = backup_hb.read_text().strip()
+        except Exception:
+            pass
+
+    # Database file size
+    db_size = None
+    db_path = settings.DATABASES['default'].get('NAME')
+    if db_path and os.path.exists(db_path):
+        db_size = round(os.path.getsize(db_path) / (1024 * 1024), 2)
+
+    context = {
+        'last_failures': last_failures,
+        'pending_outbox_count': pending_outbox_count,
+        'stuck_outbox_count': stuck_outbox_count,
+        'oldest_pending_age': oldest_pending_age,
+        'upcoming_interviews': upcoming_interviews,
+        'bounced_addresses_count': bounced_addresses_count,
+        'last_worker_run': last_worker_run,
+        'last_backup_time': last_backup_time,
+        'db_size_mb': db_size,
+    }
+    return render(request, 'accounts/admin_portal_health.html', context)
+

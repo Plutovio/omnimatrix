@@ -5,9 +5,14 @@
     <div class="text-center max-w-lg glass-card p-10 md:p-14 rounded-3xl border border-neon-green/30 animate-fade-in">
         <div class="text-7xl mb-6">🚀</div>
         <h1 class="text-4xl sm:text-5xl font-black mb-4 text-white">Application <span class="neon-text-green">Submitted!</span></h1>
-        <p class="text-dark-text text-lg mb-6 leading-relaxed">
+        <p class="text-dark-text text-lg mb-4 leading-relaxed">
             Thank you for applying to Omnimatrix. Your response has been recorded and safely delivered to our team for review.
         </p>
+        {% if email %}
+        <div class="mb-6 p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-sm font-mono">
+            ✉️ We sent a confirmation and verification link to <strong class="text-white">{{ email }}</strong>. Please check your inbox and confirm your address.
+        </div>
+        {% endif %}
         <p class="text-sm text-slate-400 mb-10">
             We appreciate the time you took to share your thoughts with us. We'll be in touch regarding next steps and upcoming onboarding meetups!
         </p>

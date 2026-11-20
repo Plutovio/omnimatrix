@@ -116,6 +116,20 @@
                 </div>
             </div>
 
+            <!-- Consent & Privacy Checkbox -->
+            <div class="p-4 rounded-xl bg-purple-950/20 border border-purple-900/30">
+                <label class="flex items-start gap-3 cursor-pointer text-xs font-mono text-slate-300">
+                    <input type="checkbox" name="consent" required class="mt-1 rounded bg-black/50 border-purple-800 text-neon-green focus:ring-neon-green">
+                    <span>
+                        I agree to Omnimatrix storing my details to process my application in accordance with the
+                        <a href="/privacy/" target="_blank" class="text-neon-green underline hover:text-emerald-300">privacy guidelines</a>.
+                    </span>
+                </label>
+                {% if form.consent.errors %}
+                <p class="text-xs text-red-400 font-mono mt-1">{{ form.consent.errors.0 }}</p>
+                {% endif %}
+            </div>
+
             <button type="submit" class="btn-pill-primary w-full justify-center !py-3.5 !text-sm">
                 <span>SUBMIT APPLICATION INTO THE MATRIX</span>
                 <span>↗</span>

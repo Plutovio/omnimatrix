@@ -79,9 +79,39 @@
         </div>
         {% else %}
         <div class="py-12 text-center text-slate-400 text-xs font-mono">
-            No additional slots are currently available. Please check back soon or contact the team.
+            No additional slots are currently available. Please check back soon or request alternative times below.
         </div>
         {% endif %}
+
+        <!-- None of these times work -->
+        <div class="mt-8 pt-6 border-t border-purple-900/40" x-data="{ openRequest: false }">
+            <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-400 font-mono">None of these times fit your schedule?</span>
+                <button type="button" @click="openRequest = !openRequest" class="text-xs font-mono text-cyan-400 hover:text-cyan-300 underline">
+                    Request Alternative Times
+                </button>
+            </div>
+
+            {% if has_open_time_request %}
+            <div class="mt-4 p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-xs text-cyan-300 font-mono">
+                ✓ You have an open time request submitted. Our team will review your constraints and add new slots or reach out directly.
+            </div>
+            {% endif %}
+
+            <div x-show="openRequest" class="mt-4 p-4 rounded-xl bg-purple-950/30 border border-purple-900/40" style="display: none;">
+                <h4 class="text-xs font-mono text-purple-200 mb-2 uppercase">Specify Your Availability Constraints</h4>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="request_time">
+                    <textarea name="message" rows="3" required placeholder="Let us know what dates and times work best for you (e.g. weekdays after 5 PM, upcoming Saturday morning)..." class="w-full text-xs font-mono p-3 rounded-lg bg-black/60 border border-purple-800 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"></textarea>
+                    <div class="mt-3 text-right">
+                        <button type="submit" class="btn-pill-primary !text-xs !py-1.5 !px-5">
+                            Submit Availability Request →
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <div class="text-center mt-6 text-xs text-slate-500 font-mono">

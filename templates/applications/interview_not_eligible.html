@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Interview Scheduling | Omnimatrix{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+    <div class="text-center max-w-lg glass-card p-10 md:p-14 rounded-3xl border border-purple-900/40 animate-fade-in">
+        <div class="text-6xl mb-6">ℹ️</div>
+        <h1 class="text-3xl sm:text-4xl font-black mb-4 text-white">Interview <span class="text-purple-400">Scheduling Status</span></h1>
+        <p class="text-dark-text text-base mb-6 leading-relaxed">
+            Hello <strong class="text-white">{{ application.name }}</strong>, your application status is currently: <span class="px-2.5 py-1 rounded bg-purple-950/60 border border-purple-500/40 text-purple-300 font-mono text-xs uppercase">{{ status_display }}</span>.
+        </p>
+        <p class="text-sm text-slate-400 mb-8 leading-relaxed">
+            {% if status == 'accepted' %}
+            Congratulations! You have already been accepted into Omnimatrix. Please check your inbox for orientation details and community invite links.
+            {% elif status == 'waitlisted' %}
+            Your application is currently on our active waitlist. If an interview slot opens, you will receive an updated email invite.
+            {% elif status == 'rejected' %}
+            This application cycle has concluded. We warmly encourage you to participate in our open workshops and re-apply next cycle!
+            {% else %}
+            Interview scheduling is only active for shortlisted applicants. You will receive an email once your application review is complete.
+            {% endif %}
+        </p>
+        <div class="flex justify-center gap-4">
+            <a href="/" class="btn-pill-primary px-8 py-3 text-xs">Return Home →</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
