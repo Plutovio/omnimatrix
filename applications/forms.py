@@ -26,6 +26,12 @@ class ApplicationForm(forms.ModelForm):
         label='Skills / Interests',
     )
 
+    consent = forms.BooleanField(
+        required=True,
+        label='I agree to Omnimatrix storing my details to process my application.',
+        error_messages={'required': 'You must agree to Omnimatrix storing your details to apply.'}
+    )
+
     class Meta:
         model = Application
         fields = ['name', 'email', 'year', 'branch', 'branch_other', 'why_join', 'skills', 'skills_other', 'website']

@@ -1,8 +1,9 @@
 from django.contrib import admin
 from import_export.admin import ExportActionModelAdmin
 from import_export import resources
-from .models import Application, InterviewSlot
-from .emails import send_application_status_email, send_interview_invite, send_interview_cancellation
+from .models import Application, InterviewSlot, ApplicationStatusChange, InterviewFeedback, InterviewTimeRequest
+from .services import change_status
+from .emails import send_interview_invite, send_interview_cancellation
 
 
 class ApplicationResource(resources.ModelResource):
@@ -21,80 +22,105 @@ class InterviewSlotInline(admin.TabularInline):
 @admin.register(Application)
 class ApplicationAdmin(ExportActionModelAdmin):
     resource_class = ApplicationResource
-    list_display = ['name', 'email', 'year', 'branch', 'status', 'assigned_division', 'submitted_at']
-    list_editable = ['status']
-    list_filter = ['status', 'year', 'branch', 'assigned_division']
+    list_display = ['name', 'email', 'year', 'branch', 'status', 'decision_state', 'assigned_division', 'submitted_at']
+    list_filter = ['status', 'decision_state', 'year', 'branch', 'assigned_division']
     search_fields = ['name', 'email', 'why_join', 'skills']
     ordering = ['-submitted_at']
-    readonly_fields = ['name', 'email', 'year', 'branch', 'branch_other', 'why_join',
-                       'skills', 'skills_other', 'skill_levels', 'submitted_at', 'website']
+    readonly_fields = ['submitted_at', 'status_changed_at', 'website']
     inlines = [InterviewSlotInline]
-    actions = ['accept_selected', 'reject_selected', 'resend_interview_links']
+    actions = ['accept_selected', 'waitlist_selected', 'reject_selected', 'shortlist_selected', 'resend_interview_links']
     fieldsets = [
-        ('Applicant', {'fields': ['name', 'email', 'year', 'branch', 'branch_other', 'submitted_at']}),
+        ('Applicant', {'fields': ['name', 'email', 'year', 'branch', 'branch_other', 'submitted_at', 'email_verified', 'email_status']}),
         ('Application', {'fields': ['why_join', 'skills', 'skills_other', 'skill_levels']}),
-        ('Review & Assignment', {'fields': ['status', 'assigned_division', 'notes']}),
-        ('Spam Check', {'classes': ['collapse'], 'fields': ['website']}),
+        ('Review & Assignment', {'fields': ['status', 'decision_state', 'status_before_hold', 'assigned_division', 'feedback_message', 'notes']}),
+        ('Privacy', {'classes': ['collapse'], 'fields': ['consent_at', 'anonymized_at', 'website']}),
     ]
 
     def has_add_permission(self, request):
         return False
 
     def save_model(self, request, obj, form, change):
-        old_status = None
         if change and obj.pk:
             old_status = Application.objects.get(pk=obj.pk).status
+            if old_status != obj.status:
+                target_status = obj.status
+                # Revert to old status before letting change_status do the official transition
+                obj.status = old_status
+                super().save_model(request, obj, form, change)
+                res = change_status(
+                    application=obj,
+                    new_status=target_status,
+                    user=request.user,
+                    source='admin',
+                    send_email=True,
+                    feedback_message=obj.feedback_message,
+                )
+                if res['held']:
+                    self.message_user(request, f"Status for {obj.name} set to {target_status} (Held - pending core team release).", level='info')
+                elif res['email_result'] == 'skipped_no_email':
+                    self.message_user(request, f"Warning: Application for {obj.name} updated to {obj.get_status_display()}, but no email is on file.", level='warning')
+                else:
+                    self.message_user(request, f"Status for {obj.name} updated to {obj.get_status_display()} (email: {res['email_result']}).")
+                return
+
         super().save_model(request, obj, form, change)
 
-        # Trigger status change email
-        if old_status and old_status != obj.status:
-            result = send_application_status_email(obj, old_status=old_status)
-            if result == 'skipped_no_email':
-                self.message_user(
-                    request,
-                    f"Warning: Application for {obj.name} updated to {obj.get_status_display()}, but no email is on file.",
-                    level='warning'
-                )
-            elif result == 'sent':
-                self.message_user(
-                    request,
-                    f"Status for {obj.name} updated to {obj.get_status_display()} and email sent to {obj.email}."
-                )
-
-    @admin.action(description="Accept selected applications (send welcome email)")
+    @admin.action(description="Accept selected applications")
     def accept_selected(self, request, queryset):
-        sent, skipped = 0, 0
+        queued, held, skipped = 0, 0, 0
         for app in queryset:
-            old_status = app.status
-            app.status = 'accepted'
-            app.save()
-            res = send_application_status_email(app, old_status=old_status)
-            if res == 'sent':
-                sent += 1
-            elif res == 'skipped_no_email':
+            res = change_status(app, 'accepted', user=request.user, source='admin')
+            if res['held']:
+                held += 1
+            elif res['email_result'] in ('queued', 'sent'):
+                queued += 1
+            else:
                 skipped += 1
-        self.message_user(request, f"Accepted {queryset.count()} application(s). Emails sent: {sent}, Skipped (no email): {skipped}.")
+        self.message_user(request, f"Accepted {queryset.count()} application(s). Queued: {queued}, Held: {held}, Skipped: {skipped}.")
 
-    @admin.action(description="Reject selected applications (send update email)")
-    def reject_selected(self, request, queryset):
-        sent, skipped = 0, 0
+    @admin.action(description="Waitlist selected applications")
+    def waitlist_selected(self, request, queryset):
+        queued, held, skipped = 0, 0, 0
         for app in queryset:
-            old_status = app.status
-            app.status = 'rejected'
-            app.save()
-            res = send_application_status_email(app, old_status=old_status)
-            if res == 'sent':
-                sent += 1
-            elif res == 'skipped_no_email':
+            res = change_status(app, 'waitlisted', user=request.user, source='admin')
+            if res['held']:
+                held += 1
+            elif res['email_result'] in ('queued', 'sent'):
+                queued += 1
+            else:
                 skipped += 1
-        self.message_user(request, f"Rejected {queryset.count()} application(s). Emails sent: {sent}, Skipped (no email): {skipped}.")
+        self.message_user(request, f"Waitlisted {queryset.count()} application(s). Queued: {queued}, Held: {held}, Skipped: {skipped}.")
+
+    @admin.action(description="Reject selected applications")
+    def reject_selected(self, request, queryset):
+        queued, held, skipped = 0, 0, 0
+        for app in queryset:
+            res = change_status(app, 'rejected', user=request.user, source='admin')
+            if res['held']:
+                held += 1
+            elif res['email_result'] in ('queued', 'sent'):
+                queued += 1
+            else:
+                skipped += 1
+        self.message_user(request, f"Rejected {queryset.count()} application(s). Queued: {queued}, Held: {held}, Skipped: {skipped}.")
+
+    @admin.action(description="Shortlist selected applications (sends invite)")
+    def shortlist_selected(self, request, queryset):
+        queued, skipped = 0, 0
+        for app in queryset:
+            res = change_status(app, 'shortlisted', user=request.user, source='admin')
+            if res['email_result'] in ('queued', 'sent'):
+                queued += 1
+            else:
+                skipped += 1
+        self.message_user(request, f"Shortlisted {queryset.count()} application(s). Queued invites: {queued}, Skipped: {skipped}.")
 
     @admin.action(description="Resend interview booking link to shortlisted candidates")
     def resend_interview_links(self, request, queryset):
         shortlisted = queryset.filter(status='shortlisted')
         sent = 0
         for app in shortlisted:
-            if send_interview_invite(app, resend=True) == 'sent':
+            if send_interview_invite(app, resend=True) in ('sent', 'queued'):
                 sent += 1
         self.message_user(request, f"Resent interview link to {sent} shortlisted candidate(s).")
 
@@ -115,3 +141,28 @@ class InterviewSlotAdmin(admin.ModelAdmin):
             if slot.is_booked and slot.application:
                 send_interview_cancellation(slot.application, slot, cancelled_by='staff')
         super().delete_queryset(request, queryset)
+
+
+@admin.register(ApplicationStatusChange)
+class ApplicationStatusChangeAdmin(admin.ModelAdmin):
+    list_display = ['application', 'old_status', 'new_status', 'changed_by', 'changed_at', 'source', 'email_sent']
+    list_filter = ['source', 'email_sent', 'new_status']
+    search_fields = ['application__name', 'application__email', 'note']
+    readonly_fields = ['application', 'old_status', 'new_status', 'changed_by', 'changed_at', 'source', 'email_sent', 'note']
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(InterviewFeedback)
+class InterviewFeedbackAdmin(admin.ModelAdmin):
+    list_display = ['application', 'reviewer', 'recommendation', 'submitted_at']
+    list_filter = ['recommendation']
+    search_fields = ['application__name', 'reviewer__user__username']
+
+
+@admin.register(InterviewTimeRequest)
+class InterviewTimeRequestAdmin(admin.ModelAdmin):
+    list_display = ['application', 'created_at', 'resolved']
+    list_filter = ['resolved']
+    search_fields = ['application__name', 'message']
