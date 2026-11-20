@@ -1,0 +1,11 @@
+Hello {{ first_name }},
+
+Our recruitment committee has completed the preliminary assessment of your application to Omnimatrix.
+
+Your submission is actively being reviewed by lead reviewers from your preferred technical divisions. We will notify you with the next decision and scheduling steps shortly.
+
+Thank you for your patience while we evaluate submissions across all divisions.
+
+Best regards,
+Omnimatrix Recruitment Committee
+{{ site_url }}

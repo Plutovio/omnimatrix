@@ -1,0 +1,54 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}Reminder: Your Omnimatrix Interview is {{ timing_label }}{% endblock %}
+
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #f59e0b; text-transform: uppercase; margin-bottom: 8px;">
+  &gt; INTERVIEW REMINDER
+</p>
+
+<h2 style="font-size: 22px; color: #ffffff; margin-top: 0; margin-bottom: 16px;">
+  Hello {{ first_name }},
+</h2>
+
+<p>
+  This is a friendly reminder that your technical interview discussion with <strong>Omnimatrix</strong> is scheduled for <strong>{{ timing_label }}</strong>.
+</p>
+
+<div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 10px; padding: 22px; margin: 24px 0; font-size: 13px;">
+  <table style="width: 100%; border-collapse: collapse;">
+    <tr>
+      <td style="padding: 6px 0; color: #94a3b8; width: 140px; font-weight: 600;">Date & Time:</td>
+      <td style="padding: 6px 0; color: #fbbf24; font-weight: 700; font-size: 14px;">
+        {{ slot_date_str }} • {{ slot_time_str }} (IST)
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 6px 0; color: #94a3b8;">Location / Link:</td>
+      <td style="padding: 6px 0; color: #ffffff;">{{ slot.location_or_link }}</td>
+    </tr>
+    {% if reviewer_name %}
+    <tr>
+      <td style="padding: 6px 0; color: #94a3b8;">Reviewer:</td>
+      <td style="padding: 6px 0; color: #ffffff;">{{ reviewer_name }}</td>
+    </tr>
+    {% endif %}
+  </table>
+
+  {% if booking_link %}
+  <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); text-align: center;">
+    <a href="{{ booking_link }}" style="color: #fbbf24; font-size: 12px; text-decoration: underline;">
+      Need to Reschedule or Update? →
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<p style="font-size: 13px; color: #cbd5e1; line-height: 1.6;">
+  Please join promptly at the scheduled time. Ensure your audio, video, and internet connection are tested beforehand.
+</p>
+
+<p style="margin-top: 28px; font-size: 13px; color: #94a3b8;">
+  Best regards,<br>
+  <strong style="color: #f1f5f9;">Omnimatrix Recruitment Committee</strong>
+</p>
+{% endblock %}

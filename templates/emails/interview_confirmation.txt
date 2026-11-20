@@ -1,0 +1,18 @@
+Hello {{ first_name }},
+
+{% if is_reschedule %}Your interview slot for Omnimatrix has been successfully rescheduled.{% else %}Your interview slot for Omnimatrix is confirmed! We look forward to meeting you.{% endif %}
+
+Interview Details:
+{% if is_reschedule and old_slot_time %}Previous Slot: {{ old_slot_time }}{% endif %}
+Date & Time: {{ slot_date_str }} • {{ slot_time_str }} (IST)
+Location / Meeting Link: {{ slot.location_or_link }}
+{% if reviewer_name %}Reviewer: {{ reviewer_name }}{% endif %}
+
+Add to Calendar: {{ ics_url }}
+Reschedule or Cancel: {{ booking_link }}
+
+A calendar invite (.ics file) is also attached to this email.
+
+Best regards,
+Omnimatrix Recruitment Committee
+{{ site_url }}

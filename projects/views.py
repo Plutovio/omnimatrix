@@ -1,0 +1,33 @@
+from django.shortcuts import render, get_object_or_404
+from django.db.models import Q
+from .models import Project, ProjectCategory
+
+
+def project_list(request):
+    projects = Project.objects.select_related('category').prefetch_related('technologies')
+    categories = ProjectCategory.objects.all()
+    category_slug = request.GET.get('category', '')
+    search = request.GET.get('q', '')
+    status = request.GET.get('status', '')
+
+    if category_slug:
+        projects = projects.filter(category__slug=category_slug)
+    if search:
+        projects = projects.filter(Q(name__icontains=search) | Q(short_description__icontains=search))
+    if status:
+        projects = projects.filter(status=status)
+
+    context = {
+        'projects': projects,
+        'categories': categories,
+        'selected_category': category_slug,
+        'search': search,
+        'status': status,
+        'status_choices': Project.STATUS_CHOICES,
+    }
+    return render(request, 'projects/list.html', context)
+
+
+def project_detail(request, slug):
+    project = get_object_or_404(Project, slug=slug)
+    return render(request, 'projects/detail.html', {'project': project})

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Idea Submitted | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+    <div class="text-center max-w-lg cyber-card p-10 md:p-14 rounded-3xl border border-purple-500/40">
+        <div class="text-7xl mb-6">💡</div>
+        <h1 class="font-cinzel text-3xl sm:text-4xl font-black mb-4 text-white">Idea <span class="glow-text-intense">Received!</span></h1>
+        <p class="text-slate-300 text-base mb-6 leading-relaxed">
+            Thank you for pitching your concept to Omnimatrix! We believe the greatest breakthroughs start with curious ideas.
+        </p>
+        <p class="text-xs text-purple-300 font-mono mb-10 leading-relaxed">
+            A confirmation has been sent to your email. Our team reads every submission and evaluates technical feasibility and roadmap inclusion.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            <a href="/ideas/" class="btn-pill-primary px-8 py-3 text-xs">Explore Current Roadmap →</a>
+            <a href="/" class="btn-pill-secondary px-8 py-3 text-xs">Return Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

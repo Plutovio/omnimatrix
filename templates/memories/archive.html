@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Memories Archive{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="mb-12 animate-on-scroll">
+        <div class="section-label mb-3">// THE OMNIMATRIX ARCHIVE</div>
+        <h1 class="text-5xl font-black mb-4">Digital <span style="color:#9d4edd">Museum & Archive</span></h1>
+        <p class="text-dark-text text-xl">Preserving our builds, hackathons, team moments, and journey across the years.</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="glass-card rounded-2xl p-6 mb-10 animate-on-scroll">
+        <form method="get" class="flex flex-wrap gap-4 items-end">
+            <div>
+                <label class="block text-xs font-mono text-dark-text mb-2">CATEGORY</label>
+                <select name="category" class="px-4 py-2 rounded-lg text-sm border border-dark-border" style="background:#0a0a0f">
+                    <option value="">All Categories</option>
+                    {% for val, label in categories %}
+                    <option value="{{ val }}" {% if selected_category == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-mono text-dark-text mb-2">YEAR</label>
+                <select name="year" class="px-4 py-2 rounded-lg text-sm border border-dark-border" style="background:#0a0a0f">
+                    <option value="">All Years</option>
+                    {% for y in years %}
+                    <option value="{{ y }}" {% if selected_year == y|stringformat:'s' %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn-neon text-sm px-6 py-2">Filter</button>
+            {% if selected_category or selected_year %}<a href="/memories/" class="btn-outline text-sm px-4 py-2">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    <!-- Albums masonry/grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
+        {% for album in albums %}
+        <a href="/memories/{{ album.slug }}/" class="glass-card rounded-2xl overflow-hidden group cursor-pointer block animate-on-scroll">
+            {% if album.cover_image %}
+            <div class="h-56 overflow-hidden">
+                <img src="{{ album.cover_image.url }}" alt="{{ album.title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            </div>
+            {% else %}
+            <div class="h-56 flex items-center justify-center" style="background: linear-gradient(135deg, #0d1117, #1a2332);">
+                <span class="text-5xl">📸</span>
+            </div>
+            {% endif %}
+            <div class="p-6">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs px-2 py-1 rounded font-mono border border-dark-border text-dark-text">{{ album.year }}</span>
+                    <span class="text-xs px-2 py-1 rounded font-mono" style="background:#9d4edd10; color:#9d4edd">{{ album.get_category_display }}</span>
+                </div>
+                <h3 class="font-bold text-xl mb-2 group-hover:text-purple-400 transition-colors text-white">{{ album.title }}</h3>
+                {% if album.description %}
+                <p class="text-dark-text text-sm leading-relaxed">{{ album.description|truncatewords:22 }}</p>
+                {% endif %}
+                <div class="mt-4 flex items-center justify-between text-xs text-dark-text font-mono border-t border-dark-border/40 pt-3">
+                    <span>{{ album.sections.count }} sections</span>
+                    <span>{{ album.media_items.count }} media items</span>
+                </div>
+            </div>
+        </a>
+        {% empty %}
+        <div class="col-span-3 text-center py-20">
+            <div class="text-6xl mb-4">📸</div>
+            <p class="text-dark-text text-xl">No albums match the selected filters.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Timeline of club's journey -->
+    <div class="border-t border-dark-border pt-12">
+        <h2 class="text-2xl font-bold mb-6 font-mono text-neon-green">// CHRONOLOGICAL ARCHIVE TIMELINE</h2>
+        <div class="space-y-4">
+            {% for album in albums %}
+            <div class="glass-card p-4 rounded-xl flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <span class="font-mono text-lg font-bold neon-text-blue">{{ album.year }}</span>
+                    <div>
+                        <div class="font-semibold text-white">{{ album.title }}</div>
+                        <div class="text-xs text-dark-text">{{ album.get_category_display }}</div>
+                    </div>
+                </div>
+                <a href="/memories/{{ album.slug }}/" class="text-xs neon-text-green hover:underline font-mono">Open Album →</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

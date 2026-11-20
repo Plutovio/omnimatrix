@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}403 - Access Denied | Omnimatrix{% endblock %}
+{% block content %}
+<div class="min-h-[75vh] flex items-center justify-center px-4">
+    <div class="text-center max-w-lg glass-card p-10 md:p-14 rounded-3xl border border-amber-400/40">
+        <div class="font-mono text-8xl font-black mb-4 tracking-tighter text-amber-400">403</div>
+        <h1 class="text-3xl font-bold mb-4 text-white">Access Denied</h1>
+        <p class="text-dark-text mb-8 text-sm leading-relaxed">You do not possess the required security clearances or role permissions to access this module.</p>
+        <div class="flex gap-4 justify-center">
+            <a href="/" class="btn-outline px-6 py-2.5 text-xs">Return Home</a>
+            <a href="/login/" class="btn-neon px-6 py-2.5 text-xs">Team Login</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}Welcome to Omnimatrix 🎉{% endblock %}
+
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #10b981; text-transform: uppercase; margin-bottom: 8px;">
+  &gt; ADMISSION DECISION: ACCEPTED
+</p>
+
+<h2 style="font-size: 22px; color: #ffffff; margin-top: 0; margin-bottom: 16px;">
+  Welcome to Omnimatrix, {{ first_name }}! 🎉
+</h2>
+
+<p>
+  On behalf of the entire team, we are thrilled to welcome you as an official member of <strong>Omnimatrix</strong>! Your drive, technical mindset, and passion stood out throughout the recruitment process.
+</p>
+
+{% if assigned_division_name %}
+<div style="background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; border-radius: 8px; padding: 14px 18px; margin: 20px 0;">
+  <p style="margin: 0; font-size: 13px; color: #a7f3d0;">
+    <strong>Assigned Division:</strong> <span style="font-weight: 700; color: #34d399;">{{ assigned_division_name }}</span>
+  </p>
+  <p style="margin: 4px 0 0 0; font-size: 12px; color: #d1fae5;">
+    You will be collaborating directly with leads and peers in this division on cutting-edge student projects and competitions.
+  </p>
+</div>
+{% endif %}
+
+<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #3b1d60; border-radius: 10px; padding: 20px; margin: 24px 0;">
+  <h3 style="color: #c084fc; font-size: 15px; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 0.08em;">
+    Next Steps Checklist
+  </h3>
+  <ol style="margin: 0; padding-left: 20px; font-size: 13px; color: #e2e8f0; line-height: 1.8;">
+    {% if whatsapp_group_url %}
+    <li>
+      <strong>Join WhatsApp Cohort:</strong>
+      <a href="{{ whatsapp_group_url }}" style="color: #34d399; text-decoration: underline;">Join the WhatsApp Cohort Community</a> for immediate team announcements and squad coordination.
+    </li>
+    {% endif %}
+    {% if discord_invite_url %}
+    <li>
+      <strong>Join Discord Server:</strong>
+      <a href="{{ discord_invite_url }}" style="color: #818cf8; text-decoration: underline;">Join Omnimatrix Discord</a> to access engineering forums, dev channels, and division voice rooms.
+    </li>
+    {% endif %}
+    {% if orientation_date %}
+    <li>
+      <strong>Attend Orientation:</strong>
+      <span style="color: #fcd34d;">{{ orientation_date }}</span>. Full venue/link details will be shared in the cohort channel.
+    </li>
+    {% endif %}
+    <li>
+      <strong>Complete Account Setup:</strong> Check the member portal at <a href="{{ site_url }}/login/" style="color: #c084fc;">{{ site_url }}/login/</a> using your registered email.
+    </li>
+  </ol>
+</div>
+
+<p style="font-size: 13px; color: #cbd5e1; line-height: 1.6;">
+  If you have questions before orientation or need accommodations, feel free to reply directly to this email or reach us at
+  <a href="mailto:{{ contact_email }}" style="color: #c084fc; text-decoration: none;">{{ contact_email }}</a>.
+</p>
+
+<p style="margin-top: 28px; font-size: 13px; color: #94a3b8;">
+  Welcome aboard,<br>
+  <strong style="color: #f1f5f9;">The Omnimatrix Core Team</strong>
+</p>
+{% endblock %}

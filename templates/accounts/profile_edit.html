@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile | Omnimatrix{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="/dashboard/" class="text-sm text-dark-text hover:text-neon-green mb-8 inline-flex items-center gap-2">← Back to Dashboard</a>
+    
+    <div class="mb-8">
+        <h1 class="text-4xl font-black text-white mb-2">Edit <span class="neon-text-green">Profile</span></h1>
+        <p class="text-dark-text text-sm">Update your public bio, social links, and display details.</p>
+    </div>
+
+    <div class="glass-card rounded-2xl p-8 border border-dark-border">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-semibold mb-2 text-white">First Name</label>
+                    <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}"
+                        class="w-full px-4 py-3 rounded-xl border text-sm text-white focus:outline-none focus:border-neon-green" style="background:rgba(255,255,255,0.03); border-color:#1a2332">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-2 text-white">Last Name</label>
+                    <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}"
+                        class="w-full px-4 py-3 rounded-xl border text-sm text-white focus:outline-none focus:border-neon-green" style="background:rgba(255,255,255,0.03); border-color:#1a2332">
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-semibold mb-2 text-white">Bio</label>
+                <textarea name="bio" rows="4" class="w-full px-4 py-3 rounded-xl border text-sm text-white focus:outline-none focus:border-neon-green resize-none" style="background:rgba(255,255,255,0.03); border-color:#1a2332" placeholder="Tell the community about your interests and work...">{{ form.bio.value|default:'' }}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-sm font-semibold mb-2 text-white">LinkedIn URL</label>
+                    <input type="url" name="linkedin_url" value="{{ form.linkedin_url.value|default:'' }}"
+                        class="w-full px-4 py-3 rounded-xl border text-sm text-white focus:outline-none focus:border-neon-green" style="background:rgba(255,255,255,0.03); border-color:#1a2332" placeholder="https://linkedin.com/in/...">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-2 text-white">GitHub URL</label>
+                    <input type="url" name="github_url" value="{{ form.github_url.value|default:'' }}"
+                        class="w-full px-4 py-3 rounded-xl border text-sm text-white focus:outline-none focus:border-neon-green" style="background:rgba(255,255,255,0.03); border-color:#1a2332" placeholder="https://github.com/...">
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <label class="block text-sm font-semibold mb-2 text-white">Profile Photo</label>
+                {% if form.instance.photo %}
+                <div class="flex items-center gap-4 mb-3">
+                    <img src="{{ form.instance.photo.url }}" class="w-16 h-16 rounded-full object-cover ring-2 ring-neon-green/30">
+                    <span class="text-xs text-dark-text">Current photo</span>
+                </div>
+                {% endif %}
+                <input type="file" name="photo" accept="image/*" class="text-xs text-dark-text file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20">
+            </div>
+
+            <button type="submit" class="btn-neon w-full py-3.5 font-bold text-sm tracking-wide">Save Profile Changes →</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

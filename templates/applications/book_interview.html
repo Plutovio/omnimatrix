@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Book Interview | Omnimatrix{% endblock %}
+{% block content %}
+<div class="max-w-[700px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <div class="text-center mb-8">
+        <div class="font-mono text-xs tracking-[0.25em] text-purple-300 uppercase mb-2">// CANDIDATE PORTAL</div>
+        <h1 class="font-cinzel text-3xl sm:text-4xl font-black text-white">
+            SELECT YOUR <span class="glow-text-intense">INTERVIEW SLOT.</span>
+        </h1>
+        <p class="text-sm text-slate-300 max-w-md mx-auto mt-2 font-light">
+            Welcome, <span class="text-white font-medium">{{ first_name }}</span>. Choose a time slot that fits your schedule for your interactive conversation with the Omnimatrix team.
+        </p>
+    </div>
+
+
+
+    <!-- Current Booking Card if candidate already booked -->
+    {% if current_booking %}
+    <div class="cyber-card p-6 mb-8 border-emerald-500/40 bg-emerald-950/10">
+        <div class="flex items-start justify-between">
+            <div>
+                <span class="text-[10px] font-mono tracking-wider text-emerald-400 uppercase font-semibold">CONFIRMED INTERVIEW SLOT</span>
+                <h3 class="font-cinzel text-xl font-bold text-white mt-1">
+                    {{ current_booking.start_time|date:"l, F j, Y" }}
+                </h3>
+                <p class="text-xs font-mono text-purple-300 mt-1">
+                    {{ current_booking.start_time|date:"g:i A" }} – {{ current_booking.end_time|date:"g:i A" }} (IST)
+                </p>
+                <p class="text-xs text-slate-400 mt-2 font-light">
+                    Location / Link: <span class="text-white font-mono">{{ current_booking.location_or_link }}</span>
+                </p>
+            </div>
+            <div class="flex flex-col items-end gap-2">
+                <a href="{% url 'applications:download_ics' token=token %}" class="btn-pill-primary !text-xs !py-1.5 !px-4">
+                    📅 Download .ics
+                </a>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="cancel">
+                    <button type="submit" class="text-[11px] font-mono text-red-400 hover:text-red-300 underline mt-1">
+                        Cancel Booking
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Available Slots List -->
+    <div class="cyber-card p-6 sm:p-8">
+        <h2 class="font-mono text-xs uppercase tracking-wider text-purple-200 mb-4">// AVAILABLE SLOTS</h2>
+
+        {% if available_slots %}
+        <div class="space-y-3">
+            {% for slot in available_slots %}
+            <div class="p-4 rounded-xl bg-black/40 border border-purple-500/20 hover:border-purple-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all">
+                <div>
+                    <div class="text-white font-semibold text-sm">
+                        {{ slot.start_time|date:"l, M j, Y" }}
+                    </div>
+                    <div class="text-xs font-mono text-purple-300 mt-0.5">
+                        {{ slot.start_time|date:"g:i A" }} – {{ slot.end_time|date:"g:i A" }}
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-1 font-light">
+                        {{ slot.location_or_link }}
+                    </div>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="book">
+                    <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                    <button type="submit" class="btn-pill-primary !text-xs !py-2 !px-5 whitespace-nowrap">
+                        {% if current_booking %}Reschedule to This Slot{% else %}Book Slot →{% endif %}
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="py-12 text-center text-slate-400 text-xs font-mono">
+            No additional slots are currently available. Please check back soon or contact the team.
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="text-center mt-6 text-xs text-slate-500 font-mono">
+        Secured candidate portal • Link expires in 7 days
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'emails/base_email.html' %}
+{% block content %}
+<h2>Greetings {{ application.name }},</h2>
+<p>Thank you for submitting your application to join <strong>Omnimatrix</strong>!</p>
+
+<p>Your application has been logged into our system and delivered directly to the club's review board.</p>
+
+<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #3b1d60; border-radius: 8px; padding: 16px; margin: 20px 0;">
+    <p style="margin: 4px 0;"><strong>Academic Year:</strong> {{ application.get_year_display }}</p>
+    <p style="margin: 4px 0;"><strong>Branch:</strong> {{ application.get_branch_display }}</p>
+    {% if application.skills %}
+    <p style="margin: 4px 0;"><strong>Skills / Interests:</strong> {{ application.skills }}</p>
+    {% endif %}
+    <p style="margin: 4px 0;"><strong>Submission Date:</strong> {{ application.submitted_at|date:"F j, Y, g:i a" }}</p>
+</div>
+
+<p>Our team reviews all incoming applications on a rolling basis. You will receive email notifications as your application status progresses.</p>
+
+<p>Meanwhile, explore our live projects, ideas, and roadmaps on our platform:</p>
+<p style="text-align: center;">
+    <a href="{{ site_url }}/projects/" class="cta-btn">Explore Projects Archive →</a>
+</p>
+
+<p>Welcome to the gateway,<br><strong>Omnimatrix Core Team</strong></p>
+{% endblock %}

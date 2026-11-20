@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Applicant Email Template Preview - Omnimatrix{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <h1 class="font-cinzel text-2xl font-bold text-white flex items-center gap-2">
+                <span>✉️</span> Applicant Email Live Previewer
+            </h1>
+            <p class="text-xs text-slate-400 font-mono">Inspect branded HTML candidate emails with live sample data without triggering SMTP.</p>
+        </div>
+        <a href="{% url 'accounts:admin_portal' %}?tab=applications" class="btn-pill-secondary !text-xs !py-2 !px-4">
+            ← Return to Admin Portal
+        </a>
+    </div>
+
+    <!-- Template selector pills -->
+    <div class="flex flex-wrap items-center gap-2 mb-6 bg-purple-950/30 p-3 rounded-xl border border-purple-900/30 font-mono text-xs">
+        <span class="text-slate-400 mr-1">Select Template:</span>
+        {% for key, label in template_options %}
+        <a href="?template={{ key }}" class="px-3 py-1.5 rounded-md transition-colors {% if template_key == key %}bg-purple-900/80 text-white font-bold border border-purple-500/50 shadow-[0_0_12px_rgba(168,85,247,0.3)]{% else %}text-slate-400 hover:text-white hover:bg-purple-900/30{% endif %}">
+            {{ label }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Preview Container -->
+    <div class="cyber-card p-4 sm:p-6">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-purple-900/30 text-xs font-mono">
+            <span class="text-purple-300">File: <code class="text-white bg-black/40 px-2 py-0.5 rounded">{{ selected_tpl }}</code></span>
+            <a href="{{ preview_url }}" target="_blank" class="text-purple-400 hover:text-purple-200 underline">
+                Open Fullscreen / Raw HTML ↗
+            </a>
+        </div>
+        <div class="rounded-xl overflow-hidden border border-purple-900/40 bg-[#06030c]">
+            <iframe src="{{ preview_url }}" class="w-full h-[650px] border-0" title="Email Preview"></iframe>
+        </div>
+    </div>
+</div>
+{% endblock %}

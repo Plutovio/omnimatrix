@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Submit Your Ideas | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="max-w-[850px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <div class="text-center mb-10">
+        <div class="font-mono text-xs tracking-[0.28em] text-purple-300 uppercase mb-2">// INNOVATION INCUBATOR</div>
+        <h1 class="font-cinzel text-4xl sm:text-5xl font-black text-white">
+            SUBMIT YOUR <span class="glow-text-intense">IDEAS.</span>
+        </h1>
+        <p class="text-base text-slate-300 max-w-xl mx-auto mt-3 font-light leading-relaxed">
+            Submit your idea and we will work on it. Every idea is read by our team, and no idea is too small. If you can envision it, we can explore building it together.
+        </p>
+    </div>
+
+
+
+    <div class="cyber-card p-8 sm:p-12">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            <!-- Honeypot -->
+            <div style="display:none" aria-hidden="true">
+                <input type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <!-- Author info -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Your Full Name *</label>
+                    <input type="text" name="name" value="{{ form_data.name|default:'' }}" required
+                        class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                        placeholder="e.g. Alex Sharma">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Email Address *</label>
+                    <input type="email" name="email" value="{{ form_data.email|default:'' }}" required
+                        class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                        placeholder="alex@college.edu">
+                </div>
+            </div>
+
+            <!-- Year, Branch & Track -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Academic Year *</label>
+                    <select name="year" class="w-full px-4 py-3 rounded-xl bg-[#090512] border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none">
+                        {% for val, label in year_choices %}
+                        <option value="{{ val }}" {% if form_data.year == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Branch / Major *</label>
+                    <select name="branch" class="w-full px-4 py-3 rounded-xl bg-[#090512] border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none">
+                        {% for val, label in branch_choices %}
+                        <option value="{{ val }}" {% if form_data.branch == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Domain Track *</label>
+                    <select name="track" class="w-full px-4 py-3 rounded-xl bg-[#090512] border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none">
+                        {% for val, label in track_choices %}
+                        <option value="{{ val }}" {% if form_data.track == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Idea Title -->
+            <div class="mb-6">
+                <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Idea or Project Title *</label>
+                <input type="text" name="title" value="{{ form_data.title|default:'' }}" required
+                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                    placeholder="e.g. Autonomous Solar Sorter Drone">
+            </div>
+
+            <!-- Idea Description -->
+            <div class="mb-8">
+                <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Idea Description & Concept *</label>
+                <div class="p-3.5 rounded-xl bg-purple-950/30 border border-purple-500/20 text-xs text-slate-300 leading-relaxed mb-3">
+                    <span class="text-purple-300 font-mono font-bold">// HOW TO DESCRIBE YOUR IDEA:</span> What is the problem? How does technology (AI, Robotics, Hardware, or Software) solve it? What would the prototype look like?
+                </div>
+                <textarea name="description" rows="7" required
+                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none resize-none"
+                    placeholder="Describe your vision, target problem, and how you imagine building it...">{{ form_data.description|default:'' }}</textarea>
+            </div>
+
+            <button type="submit" class="btn-pill-primary w-full justify-center !py-3.5 !text-sm">
+                <span>SUBMIT IDEA TO OMNIMATRIX LAB</span>
+                <span>↗</span>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

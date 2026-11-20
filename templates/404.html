@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}404 - Page Not Found | Omnimatrix{% endblock %}
+{% block content %}
+<div class="min-h-[75vh] flex items-center justify-center px-4">
+    <div class="text-center max-w-lg glass-card p-10 md:p-14 rounded-3xl border border-neon-green/30">
+        <div class="font-mono text-8xl font-black mb-4 tracking-tighter" style="background:linear-gradient(135deg,#00ff88,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">404</div>
+        <h1 class="text-3xl font-bold mb-4 text-white">Dimension Not Found</h1>
+        <p class="text-dark-text mb-8 text-sm leading-relaxed">The page or matrix coordinate you're attempting to reach doesn't exist or has migrated to another sector.</p>
+        <a href="/" class="btn-neon px-8 py-3 text-sm inline-block">Return to Matrix Base →</a>
+    </div>
+</div>
+{% endblock %}

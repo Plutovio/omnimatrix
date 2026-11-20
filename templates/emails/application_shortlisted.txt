@@ -1,0 +1,15 @@
+Congratulations, {{ first_name }}!
+
+You have been shortlisted for the interview phase at Omnimatrix.
+
+Please select an interview slot that best fits your availability using the link below:
+{{ booking_link }}
+
+Note: This scheduling link is private and valid for the next 7 days.
+
+What to expect:
+A friendly 20-30 minute conversation covering your technical interests, past projects (if any), problem-solving approach, and how you would like to contribute to Omnimatrix.
+
+Best regards,
+Omnimatrix Recruitment Committee
+{{ site_url }}

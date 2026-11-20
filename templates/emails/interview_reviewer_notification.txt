@@ -1,0 +1,10 @@
+Reviewer Alert: Interview {{ event_label }}
+
+Candidate: {{ candidate_name }} ({{ candidate_branch|upper }}, Year {{ candidate_year }})
+Candidate Email: {{ candidate_email }}
+{% if old_slot_time %}Previous Slot: {{ old_slot_time }}{% endif %}
+Slot Time: {{ slot_date_str }} • {{ slot_time_str }} (IST)
+Location / Link: {{ slot.location_or_link }}
+{% if reviewer_name %}Reviewer: {{ reviewer_name }}{% endif %}
+
+Portal Link: {{ site_url }}/admin-portal/?tab=interviews

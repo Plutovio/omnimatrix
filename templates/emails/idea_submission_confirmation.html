@@ -1,0 +1,25 @@
+{% extends 'emails/base_email.html' %}
+{% block content %}
+<h2>Idea Received: {{ submission.title }}</h2>
+<p>Hello {{ submission.name }},</p>
+
+<p>Thank you for submitting your project concept to <strong>Omnimatrix</strong>!</p>
+
+<p>Every single idea submitted to us is read by our engineering and research teams. No idea is too small, and we are excited to review what you have in mind.</p>
+
+<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #3b1d60; border-radius: 8px; padding: 16px; margin: 20px 0;">
+    <p style="margin: 4px 0;"><strong>Idea Title:</strong> {{ submission.title }}</p>
+    <p style="margin: 4px 0;"><strong>Track:</strong> {{ submission.get_track_display }}</p>
+    <p style="margin: 4px 0;"><strong>Status:</strong> <span class="badge">{{ submission.get_status_display }}</span></p>
+    <p style="margin: 8px 0 4px 0;"><strong>Summary:</strong></p>
+    <p style="margin: 0; color: #cbd5e1; font-size: 13px;">{{ submission.description }}</p>
+</div>
+
+<p>If accepted, your concept will be officially brought into our public Ideas Roadmap and assigned to an Omnimatrix development squad.</p>
+
+<p style="text-align: center;">
+    <a href="{{ site_url }}/ideas/" class="cta-btn">View Ideas Roadmap →</a>
+</p>
+
+<p>Keep innovating,<br><strong>Omnimatrix Innovation Lab</strong></p>
+{% endblock %}

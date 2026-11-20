@@ -1,0 +1,20 @@
+<div class="glass-card rounded-2xl p-6 text-center hover:border-neon-green/40 transition-all flex flex-col justify-between">
+    <div>
+        {% if member.photo %}
+        <img src="{{ member.photo.url }}" alt="{{ member.name }}" class="w-20 h-20 rounded-full object-cover mx-auto mb-4 ring-2 ring-neon-green/30">
+        {% else %}
+        <div class="w-20 h-20 rounded-full mx-auto mb-4 flex items-center justify-center text-2xl font-black" style="background:linear-gradient(135deg,#00ff88,#00d4ff); color:#000">
+            {{ member.name|slice:":1"|upper }}
+        </div>
+        {% endif %}
+        <h3 class="font-bold text-lg text-white">{{ member.name }}</h3>
+        {% if member.role_title %}<p class="text-xs text-neon-green font-mono mt-1">{{ member.role_title }}</p>{% endif %}
+        {% if member.bio %}<p class="text-dark-text text-xs mt-3 leading-relaxed">{{ member.bio }}</p>{% endif %}
+    </div>
+
+    <div class="flex justify-center gap-4 mt-5 pt-3 border-t border-dark-border/40">
+        {% if member.linkedin_url %}<a href="{{ member.linkedin_url }}" target="_blank" class="text-xs text-dark-text hover:text-neon-blue">LinkedIn</a>{% endif %}
+        {% if member.github_url %}<a href="{{ member.github_url }}" target="_blank" class="text-xs text-dark-text hover:text-neon-green">GitHub</a>{% endif %}
+        {% if member.email %}<a href="mailto:{{ member.email }}" class="text-xs text-dark-text hover:text-amber-400">Email</a>{% endif %}
+    </div>
+</div>

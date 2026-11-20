@@ -1,0 +1,801 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}OMNIMATRIX{% endblock %} | Build What's Next.</title>
+    <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    
+    <!-- Google Fonts: Pixelify Sans, Silkscreen, Space Grotesk, Chakra Petch, Inter, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@600;700&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'matrix-bg': '#060b09',
+            'matrix-bg-alt': '#09120e',
+            'matrix-surface': 'rgba(8, 16, 13, 0.72)',
+            'matrix-surface-solid': '#0c1813',
+            'matrix-card': 'rgba(10, 20, 16, 0.75)',
+            'neon-green': '#19f58b',
+            'neon-hover': '#5dffb0',
+            'neon-glow': 'rgba(25, 245, 139, 0.35)',
+            'matrix-border': 'rgba(255, 255, 255, 0.08)',
+            'matrix-border-hover': 'rgba(25, 245, 139, 0.45)',
+            'matrix-border-glow': 'rgba(25, 245, 139, 0.65)',
+            'matrix-muted': 'rgba(255, 255, 255, 0.65)',
+            'matrix-subtle': 'rgba(255, 255, 255, 0.40)',
+          },
+          fontFamily: {
+            'pixel': ['"Pixelify Sans"', '"Silkscreen"', 'monospace'],
+            'silkscreen': ['"Silkscreen"', 'monospace'],
+            'cinzel': ['"Space Grotesk"', 'sans-serif'],
+            'minecraft': ['"Pixelify Sans"', '"Silkscreen"', 'monospace'],
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'tech': ['"Chakra Petch"', 'sans-serif'],
+            'sans': ['"Space Grotesk"', '"Inter"', 'sans-serif'],
+            'inter': ['"Inter"', 'sans-serif'],
+            'mono': ['"JetBrains Mono"', 'monospace'],
+          },
+          borderRadius: {
+            'panel': '16px',
+            'card': '14px',
+            'button': '12px',
+          },
+          boxShadow: {
+            'neon': '0 0 24px rgba(25, 245, 139, 0.35)',
+            'neon-lg': '0 0 40px rgba(25, 245, 139, 0.45)',
+            'neon-sm': '0 0 14px rgba(25, 245, 139, 0.25)',
+            'glass': '0 8px 32px rgba(0, 0, 0, 0.55)',
+          }
+        },
+      }
+    }
+    </script>
+    <style>
+        :root {
+            --bg-base: #060b09;
+            --accent-neon: #19f58b;
+            --accent-hover: #5dffb0;
+            --surface-glass: rgba(8, 16, 13, 0.72);
+            --surface-border: rgba(255, 255, 255, 0.08);
+            --text-white: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.65);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-white);
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            overflow-x: hidden;
+            letter-spacing: -0.01em;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(25, 245, 139, 0.12) 0%, transparent 60%),
+                radial-gradient(circle at 100% 50%, rgba(25, 245, 139, 0.05) 0%, transparent 40%),
+                linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+            background-attachment: fixed;
+        }
+
+        /* Glassmorphism Surface Panels */
+        .glass-panel, .cyber-card, .glass-card {
+            background: rgba(8, 16, 13, 0.72) !important;
+            backdrop-filter: blur(14px) !important;
+            -webkit-backdrop-filter: blur(14px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            border-radius: 16px !important;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55) !important;
+            position: relative;
+            transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .cyber-card:hover, .glass-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(25, 245, 139, 0.55) !important;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(25, 245, 139, 0.22) !important;
+        }
+
+        /* Blocky Pixel Typography for Punchline Headings */
+        .font-pixel, .font-minecraft {
+            font-family: 'Pixelify Sans', 'Silkscreen', monospace !important;
+            text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.95);
+            letter-spacing: 0.02em;
+        }
+
+        .font-cinzel, .font-display {
+            font-family: 'Space Grotesk', sans-serif !important;
+            letter-spacing: -0.01em;
+        }
+
+        /* Global Color Unification for Legacy Templates */
+        .text-purple-300, .text-purple-400, .neon-text-blue, .text-neon-blue {
+            color: #19f58b !important;
+        }
+        .border-purple-500\/40, .border-purple-500\/30, .border-purple-500\/25, .border-purple-500\/20,
+        .border-purple-900\/40, .border-purple-900\/30, .border-dark-border {
+            border-color: rgba(25, 245, 139, 0.3) !important;
+        }
+        .bg-purple-950\/60, .bg-purple-950\/40, .bg-purple-950\/30, .bg-purple-950\/20 {
+            background-color: rgba(25, 245, 139, 0.08) !important;
+        }
+        .bg-purple-400, .bg-purple-500, .bg-purple-600 {
+            background-color: #19f58b !important;
+            color: #060b09 !important;
+        }
+        .group-hover\:text-purple-300:hover, .group:hover .group-hover\:text-purple-300,
+        .group-hover\:text-neon-blue:hover, .group:hover .group-hover\:text-neon-blue {
+            color: #5dffb0 !important;
+        }
+        .text-dark-text, .text-slate-400, .text-zinc-400 {
+            color: rgba(255, 255, 255, 0.65) !important;
+        }
+
+        /* Neon Headline Highlighting Gradient */
+        .neon-gradient-text, .text-glow-gradient, .glow-text-intense {
+            background: linear-gradient(180deg, #ffffff 10%, #19f58b 90%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 18px rgba(25, 245, 139, 0.45));
+        }
+
+        /* Primary Neon Button */
+        .pill-btn-glow, .btn-pill-primary, .btn-neon {
+            background: #19f58b !important;
+            color: #060b09 !important;
+            font-family: 'Space Grotesk', sans-serif !important;
+            font-weight: 700 !important;
+            font-size: 0.86rem !important;
+            letter-spacing: 0.02em !important;
+            border: none !important;
+            border-radius: 12px !important;
+            padding: 10px 24px !important;
+            box-shadow: 0 0 24px rgba(25, 245, 139, 0.35) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 8px !important;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .pill-btn-glow:hover, .btn-pill-primary:hover, .btn-neon:hover {
+            background: #5dffb0 !important;
+            box-shadow: 0 0 32px rgba(25, 245, 139, 0.55), 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+            transform: translateY(-2px);
+        }
+        .pill-btn-glow:active, .btn-pill-primary:active, .btn-neon:active {
+            transform: scale(0.98);
+        }
+
+        /* Secondary Translucent Button */
+        .pill-btn-subtle, .btn-pill-secondary, .btn-outline {
+            background: rgba(8, 16, 13, 0.65) !important;
+            backdrop-filter: blur(10px) !important;
+            color: #ffffff !important;
+            font-family: 'Space Grotesk', sans-serif !important;
+            font-weight: 600 !important;
+            font-size: 0.86rem !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            border-radius: 12px !important;
+            padding: 10px 22px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 8px !important;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .pill-btn-subtle:hover, .btn-pill-secondary:hover, .btn-outline:hover {
+            border-color: rgba(25, 245, 139, 0.6) !important;
+            color: #19f58b !important;
+            background: rgba(25, 245, 139, 0.08) !important;
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(25, 245, 139, 0.2) !important;
+        }
+        .pill-btn-subtle:active, .btn-pill-secondary:active, .btn-outline:active {
+            transform: scale(0.98);
+        }
+
+        /* Circular Arrow Button */
+        .btn-circle-arrow {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(25, 245, 139, 0.45);
+            background: rgba(8, 16, 13, 0.7);
+            color: #19f58b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        .btn-circle-arrow:hover, .cyber-card:hover .btn-circle-arrow {
+            background: #19f58b;
+            color: #060b09;
+            border-color: #19f58b;
+            box-shadow: 0 0 16px rgba(25, 245, 139, 0.5);
+            transform: scale(1.08);
+        }
+
+        /* Vertical Step Line & Indicators (01/02/03/04) */
+        .step-rail {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            position: relative;
+        }
+        .step-rail::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            width: 1px;
+            background: rgba(255, 255, 255, 0.18);
+            z-index: 0;
+        }
+        .step-node {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.35);
+            background: transparent !important;
+            padding: 0 !important;
+            z-index: 1;
+            transition: all 0.2s ease;
+        }
+        .step-node.active {
+            color: #19f58b;
+            font-weight: 700;
+            text-shadow: 0 0 12px rgba(25, 245, 139, 0.65);
+        }
+
+        /* Hero Parallax Floating Drift */
+        @keyframes heroDrift {
+            0%, 100% {
+                transform: translateY(-8px) scale(1.02);
+            }
+            50% {
+                transform: translateY(8px) scale(1.02);
+            }
+        }
+        .hero-parallax-drift {
+            animation: heroDrift 12s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        /* Banner Gentle Sway Animation */
+        @keyframes bannerSway {
+            0%, 100% {
+                transform: rotate(-1.5deg);
+            }
+            50% {
+                transform: rotate(1.5deg);
+            }
+        }
+        .banner-sway {
+            animation: bannerSway 6s ease-in-out infinite;
+            transform-origin: top center;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hero-parallax-drift, .banner-sway {
+                animation: none !important;
+                transform: none !important;
+            }
+        }
+
+        /* Blinking Green Terminal Cursor */
+        @keyframes cursorBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .blinking-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 1.1em;
+            background: #19f58b;
+            margin-left: 6px;
+            vertical-align: -0.1em;
+            box-shadow: 0 0 12px rgba(25, 245, 139, 0.7);
+            animation: cursorBlink 1s infinite;
+        }
+
+        /* Green-Tinted Photo Overlay */
+        .green-tint-overlay {
+            position: relative;
+            overflow: hidden;
+        }
+        .green-tint-overlay::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(6, 11, 9, 0.1) 0%, rgba(6, 11, 9, 0.85) 100%);
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Modern Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+            background: #060b09;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09120e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1a3327;
+            border-radius: 4px;
+            border: 1px solid rgba(25, 245, 139, 0.15);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #19f58b;
+            box-shadow: 0 0 12px rgba(25, 245, 139, 0.5);
+        }
+
+        /* Form Controls */
+        input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="search"], select, textarea, .cyber-input {
+            background: rgba(8, 16, 13, 0.8) !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            border-radius: 10px !important;
+            color: #ffffff !important;
+            font-family: 'Space Grotesk', sans-serif !important;
+            padding: 10px 14px;
+            transition: all 0.2s ease;
+        }
+        input:focus, select:focus, textarea:focus, .cyber-input:focus {
+            outline: none !important;
+            border-color: #19f58b !important;
+            box-shadow: 0 0 0 2px rgba(25, 245, 139, 0.25) !important;
+        }
+
+        /* Badge and status */
+        .badge-completed {
+            border-color: rgba(25, 245, 139, 0.5) !important;
+            color: #19f58b !important;
+            background: rgba(25, 245, 139, 0.1) !important;
+            border-radius: 9999px !important;
+        }
+
+        /* Motion Accessibility */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen text-zinc-100 selection:bg-emerald-600 selection:text-black">
+
+<!-- Header Navbar: Dynamic Blur on Scroll -->
+<header id="main-navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
+    <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        
+        <!-- Brand Emblem with Green Caption -->
+        <a href="/" class="flex items-center gap-3.5 group">
+            <div class="w-10 h-10 rounded-xl overflow-hidden border border-emerald-500/40 bg-[#09120e] shadow-[0_0_18px_rgba(25,245,139,0.35)] flex items-center justify-center group-hover:scale-105 group-hover:border-neon-green transition-all">
+                <img src="{% static 'images/logo.png' %}" alt="Omnimatrix Logo" class="w-full h-full object-contain p-0.5">
+            </div>
+            <div class="flex flex-col">
+                <span class="font-display text-xl font-extrabold tracking-[0.16em] text-white group-hover:text-neon-green transition-colors">
+                    OMNIMATRIX
+                </span>
+                <span class="text-[9px] font-mono tracking-widest text-neon-green font-semibold uppercase">
+                    A STUDENTS TECH CLUB
+                </span>
+            </div>
+        </a>
+
+        <!-- Desktop Navigation Tabs: Active Green Dot & Underline -->
+        <nav class="hidden md:flex items-center gap-1.5 font-sans text-xs font-medium">
+            <a href="/" class="relative px-3.5 py-2 transition-all flex flex-col items-center {% if request.path == '/' %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
+                <span>Home</span>
+                {% if request.path == '/' %}
+                <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b] mt-1"></span>
+                {% endif %}
+            </a>
+
+            <a href="/projects/" class="relative px-3.5 py-2 transition-all flex flex-col items-center {% if '/projects/' in request.path %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
+                <span>Projects</span>
+                {% if '/projects/' in request.path %}
+                <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b] mt-1"></span>
+                {% endif %}
+            </a>
+            
+            <!-- Ideas Dropdown -->
+            <div class="relative group" id="ideas-dropdown-container">
+                <button type="button" id="ideas-dropdown-btn" onclick="toggleIdeasDropdown(event)" class="px-3.5 py-2 transition-all flex items-center gap-1.5 cursor-pointer {% if '/ideas/' in request.path %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
+                    <span>Ideas</span>
+                    <span class="text-[9px] opacity-70 group-hover:rotate-180 transition-transform">▼</span>
+                </button>
+                <div id="ideas-dropdown-menu" class="absolute left-0 top-full pt-2 w-56 hidden group-hover:block z-50">
+                    <div class="glass-panel p-2 shadow-2xl">
+                        <a href="/ideas/" class="flex items-center gap-2.5 px-3.5 py-2.5 text-xs rounded-lg text-zinc-200 hover:text-white hover:bg-white/5 transition-colors">
+                            <span>💡</span>
+                            <span>Roadmap & Concepts</span>
+                        </a>
+                        <a href="/ideas/submit/" class="flex items-center gap-2.5 px-3.5 py-2.5 text-xs rounded-lg text-neon-green hover:text-white hover:bg-emerald-950/40 font-semibold transition-colors">
+                            <span>✨</span>
+                            <span>Submit Your Ideas</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <a href="/community/skills/" class="relative px-3.5 py-2 transition-all flex flex-col items-center {% if '/skills/' in request.path %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
+                <span>Skill Tracks</span>
+                {% if '/skills/' in request.path %}
+                <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b] mt-1"></span>
+                {% endif %}
+            </a>
+
+            <a href="/community/" class="relative px-3.5 py-2 transition-all flex flex-col items-center {% if request.path == '/community/' %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
+                <span>Community</span>
+                {% if request.path == '/community/' %}
+                <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b] mt-1"></span>
+                {% endif %}
+            </a>
+
+            <a href="/events/" class="relative px-3.5 py-2 transition-all flex flex-col items-center {% if '/events/' in request.path %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
+                <span>Events</span>
+                {% if '/events/' in request.path %}
+                <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b] mt-1"></span>
+                {% endif %}
+            </a>
+
+            <a href="/memories/" class="relative px-3.5 py-2 transition-all flex flex-col items-center {% if '/memories/' in request.path %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
+                <span>Memories</span>
+                {% if '/memories/' in request.path %}
+                <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b] mt-1"></span>
+                {% endif %}
+            </a>
+        </nav>
+
+        <!-- Right Buttons: Search, Team Login / Admin, Primary Neon CTA -->
+        <div class="flex items-center gap-3">
+            <!-- Search trigger (Ctrl+K) -->
+            <button onclick="openSearchModal()" class="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center hover:border-neon-green hover:text-neon-green text-zinc-300 transition-all" title="Site-wide Search (Ctrl+K)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </button>
+
+            {% if request.user.is_authenticated %}
+            <!-- In-Website Admin Portal Button -->
+            {% if request.user.is_staff or request.user.is_superuser %}
+            <a href="/admin-portal/" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-sans font-semibold text-neon-green bg-emerald-950/40 border border-neon-green/40 hover:bg-emerald-900/60 transition-all">
+                <span class="w-2 h-2 rounded-full bg-neon-green animate-pulse"></span>
+                <span>Admin Hub</span>
+            </a>
+            {% endif %}
+
+            <div class="relative group" id="user-dropdown-container">
+                <button type="button" id="user-dropdown-btn" onclick="toggleUserDropdown(event)" class="pill-btn-subtle !py-2 !px-3.5 text-xs flex items-center gap-2 cursor-pointer focus:outline-none">
+                    <span class="w-2 h-2 rounded-full bg-neon-green"></span>
+                    <span class="max-w-[100px] truncate font-medium">{{ request.user.first_name|default:request.user.username }}</span>
+                    <span class="text-[9px] opacity-70">▼</span>
+                </button>
+                <div id="user-dropdown-menu" class="absolute right-0 top-full pt-2 w-56 hidden group-hover:block z-50 transition-all">
+                    <div class="glass-panel p-2 shadow-2xl">
+                        <div class="px-3 py-2 border-b border-white/10 mb-1">
+                            <p class="text-[9px] font-mono text-neon-green uppercase tracking-wider">Signed In</p>
+                            <p class="text-xs text-white font-medium truncate">{{ request.user.get_full_name|default:request.user.username }}</p>
+                            <span class="inline-block mt-1 text-[9px] font-mono px-2 py-0.5 rounded bg-black/60 border border-white/10 text-zinc-300">
+                                {% if request.user.is_superuser %}Super Admin{% elif request.user.is_staff %}Staff{% else %}Club Member{% endif %}
+                            </span>
+                        </div>
+
+                        <a href="/admin-portal/" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg text-neon-green hover:bg-emerald-950/50 font-semibold transition-colors">
+                            <span>⚡</span>
+                            <span>In-Website Admin Hub</span>
+                        </a>
+
+                        <a href="/dashboard/" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition-colors">
+                            <span>📊</span>
+                            <span>Member Dashboard</span>
+                        </a>
+                        <a href="/profile/edit/" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition-colors">
+                            <span>👤</span>
+                            <span>Edit Profile</span>
+                        </a>
+                        <a href="/change-password/" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition-colors">
+                            <span>🔑</span>
+                            <span>Change Password</span>
+                        </a>
+
+                        <div class="border-t border-white/10 my-1"></div>
+                        <form method="post" action="/logout/" class="w-full">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-lg text-red-400 hover:bg-red-950/30 transition-colors text-left">
+                                <span>🚪</span>
+                                <span>Logout</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <a href="/login/" class="hidden sm:inline-flex pill-btn-subtle !py-2 !px-4 text-xs font-semibold">Team Login</a>
+            {% endif %}
+
+            <!-- Primary Neon Button -->
+            <a href="/apply/" class="pill-btn-glow !py-2.5 !px-5 !text-xs font-bold">
+                <span>Join the Matrix</span>
+                <span class="text-xs">→</span>
+            </a>
+
+            <!-- Mobile Drawer Button -->
+            <button class="md:hidden text-zinc-300 hover:text-white p-2" onclick="document.getElementById('mobile-drawer').classList.toggle('hidden')">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div id="mobile-drawer" class="hidden md:hidden glass-panel !rounded-none border-t border-white/10 px-6 py-5 space-y-3 font-sans">
+        <a href="/" class="block text-sm text-zinc-200 py-1">Home</a>
+        <a href="/projects/" class="block text-sm text-zinc-200 py-1">Projects</a>
+        <a href="/ideas/" class="block text-sm text-zinc-200 py-1">Ideas Roadmap</a>
+        <a href="/ideas/submit/" class="block text-sm text-neon-green py-1 font-semibold">✨ Submit Your Ideas</a>
+        <a href="/community/skills/" class="block text-sm text-zinc-200 py-1">Skill Tracks</a>
+        <a href="/community/" class="block text-sm text-zinc-200 py-1">Community</a>
+        <a href="/events/" class="block text-sm text-zinc-200 py-1">Events & Competitions</a>
+        <a href="/memories/" class="block text-sm text-zinc-200 py-1">Memories Archive</a>
+        {% if not request.user.is_authenticated %}
+        <a href="/login/" class="block text-sm text-neon-green py-1 font-semibold">Team Login</a>
+        {% else %}
+        <a href="/admin-portal/" class="block text-sm text-neon-green font-bold py-1">⚡ Admin Portal</a>
+        <a href="/dashboard/" class="block text-sm text-neon-green py-1">Member Dashboard</a>
+        <form method="post" action="/logout/">
+            {% csrf_token %}
+            <button type="submit" class="block w-full text-left text-sm text-red-400 py-1">Logout</button>
+        </form>
+        {% endif %}
+    </div>
+</header>
+
+<!-- Main Page Content -->
+<main class="pt-[80px]">
+    {% if messages %}
+    <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+        <div class="space-y-3">
+            {% for message in messages %}
+            <div class="p-3.5 rounded-xl border text-xs font-mono flex items-center justify-between transition-all {% if message.tags == 'error' %}bg-red-950/40 border-red-500/40 text-red-200{% elif message.tags == 'success' %}bg-emerald-950/40 border-emerald-500/40 text-emerald-200{% elif message.tags == 'warning' %}bg-amber-950/40 border-amber-500/40 text-amber-200{% else %}bg-zinc-900/60 border-zinc-700/60 text-zinc-200{% endif %}">
+                <div class="flex items-center gap-2.5">
+                    {% if message.tags == 'error' %}<span>⚠️</span>{% elif message.tags == 'success' %}<span>✓</span>{% elif message.tags == 'warning' %}<span>⚡</span>{% else %}<span>ℹ</span>{% endif %}
+                    <span>{{ message }}</span>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-zinc-500 hover:text-white px-1">✕</button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+
+<!-- Footer -->
+<footer class="mt-28 border-t border-white/10 bg-[#060b09] relative overflow-hidden">
+    <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+            <div class="md:col-span-2 space-y-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-9 h-9 rounded-xl overflow-hidden border border-neon-green/40 bg-[#09120e] shadow-[0_0_14px_rgba(25,245,139,0.3)] flex items-center justify-center">
+                        <img src="{% static 'images/logo.png' %}" alt="Omnimatrix Logo" class="w-full h-full object-contain p-0.5">
+                    </div>
+                    <span class="font-display text-lg font-extrabold tracking-[0.16em] text-white">OMNIMATRIX</span>
+                </div>
+                <p class="text-sm text-matrix-muted max-w-md leading-relaxed font-sans">
+                    A student-driven tech community crafting autonomous robotics, artificial neural intelligence, and open innovations block by block.
+                </p>
+                <div class="flex gap-3 text-xs font-mono text-neon-green font-medium">
+                    <span>AI</span> · <span>ROBOTICS</span> · <span>RESEARCH</span> · <span>INNOVATION</span>
+                </div>
+            </div>
+
+            <div>
+                <h4 class="font-mono text-xs font-bold tracking-widest text-zinc-200 uppercase mb-4">Works & Projects</h4>
+                <ul class="space-y-2.5 text-xs font-sans text-matrix-muted">
+                    <li><a href="/projects/" class="hover:text-neon-green transition-colors">Projects Showcase</a></li>
+                    <li><a href="/ideas/" class="hover:text-neon-green transition-colors">Roadmap & Concepts</a></li>
+                    <li><a href="/events/" class="hover:text-neon-green transition-colors">Events & Competitions</a></li>
+                    <li><a href="/memories/" class="hover:text-neon-green transition-colors">Digital Museum</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="font-mono text-xs font-bold tracking-widest text-zinc-200 uppercase mb-4">Community</h4>
+                <ul class="space-y-2.5 text-xs font-sans text-matrix-muted">
+                    <li><a href="/community/" class="hover:text-neon-green transition-colors">People & Divisions</a></li>
+                    <li><a href="/apply/" class="text-neon-green hover:underline font-semibold transition-colors">Join the Matrix ↗</a></li>
+                    <li><a href="/login/" class="hover:text-neon-green transition-colors">Team Portal</a></li>
+                    {% if site_config.email %}
+                    <li><a href="mailto:{{ site_config.email }}" class="hover:text-neon-green transition-colors">{{ site_config.email }}</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-matrix-subtle font-mono">
+            <div>© {% now "Y" %} OMNIMATRIX TECH COMMUNITY. CRAFTED WITH PRIDE.</div>
+            <div class="text-neon-green font-medium tracking-wider">BUILD WHAT'S NEXT · ONE BLOCK AT A TIME.</div>
+        </div>
+    </div>
+</footer>
+
+<!-- Lightbox Modal -->
+<div id="lightbox" class="fixed inset-0 z-[99999] bg-black/95 hidden items-center justify-center p-4" onclick="closeLightbox()">
+    <button onclick="closeLightbox()" class="absolute top-6 right-6 text-zinc-400 hover:text-white text-3xl font-light">✕</button>
+    <img id="lightbox-img" src="" alt="Enlarged" class="max-w-[92vw] max-h-[88vh] object-contain rounded-2xl border border-neon-green/40 shadow-2xl">
+</div>
+
+<!-- Ctrl+K Site-Wide Search Modal -->
+<div id="search-modal" class="fixed inset-0 z-[99999] bg-black/85 backdrop-blur-md hidden items-start justify-center pt-24 px-4" onclick="closeSearchModal(event)">
+    <div class="max-w-2xl w-full glass-panel p-6 border-neon-green/30 shadow-2xl" onclick="event.stopPropagation()">
+        <form action="/search/" method="get" class="relative">
+            <div class="flex items-center gap-3.5 border-b border-white/10 pb-4">
+                <svg class="w-5 h-5 text-neon-green flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input id="search-input" type="text" name="q" placeholder="Search projects, ideas, competitions, events..."
+                    autocomplete="off"
+                    oninput="handleSearchInput(this.value)"
+                    class="w-full bg-transparent text-white placeholder-zinc-500 text-sm focus:outline-none font-sans">
+                <button type="button" onclick="closeSearchModal()" class="text-zinc-400 hover:text-white font-mono text-xs">ESC</button>
+            </div>
+        </form>
+
+        <div id="search-suggestions-container" class="mt-4 space-y-2 max-h-80 overflow-y-auto hidden"></div>
+
+        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-zinc-500">
+            <span>Query across all club database modules</span>
+            <span>Press <kbd class="px-1.5 py-0.5 rounded bg-black/60 border border-white/20 text-zinc-300">Enter</kbd> to search</span>
+        </div>
+    </div>
+</div>
+
+<script>
+// Dynamic Navbar Glass Effect on Scroll (transparent over hero, blurred solid past 40px)
+function updateNavbarScroll() {
+    const nav = document.getElementById('main-navbar');
+    if (!nav) return;
+    if (window.scrollY > 40) {
+        nav.classList.add('bg-[#060b09]/90', 'backdrop-blur-md', 'border-white/10', 'shadow-glass');
+        nav.classList.remove('border-transparent', 'bg-transparent');
+    } else {
+        nav.classList.remove('bg-[#060b09]/90', 'backdrop-blur-md', 'border-white/10', 'shadow-glass');
+        nav.classList.add('border-transparent', 'bg-transparent');
+    }
+}
+window.addEventListener('scroll', updateNavbarScroll);
+document.addEventListener('DOMContentLoaded', updateNavbarScroll);
+updateNavbarScroll();
+
+// Dropdown utilities
+function toggleIdeasDropdown(e) {
+    e.stopPropagation();
+    const menu = document.getElementById('ideas-dropdown-menu');
+    if (menu) menu.classList.toggle('hidden');
+}
+function toggleUserDropdown(e) {
+    e.stopPropagation();
+    const menu = document.getElementById('user-dropdown-menu');
+    if (menu) menu.classList.toggle('hidden');
+}
+window.addEventListener('click', () => {
+    const ideasMenu = document.getElementById('ideas-dropdown-menu');
+    const userMenu = document.getElementById('user-dropdown-menu');
+    if (ideasMenu) ideasMenu.classList.add('hidden');
+    if (userMenu) userMenu.classList.add('hidden');
+});
+
+// Search modal
+function openSearchModal() {
+    const m = document.getElementById('search-modal');
+    if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        setTimeout(() => document.getElementById('search-input')?.focus(), 50);
+    }
+}
+function closeSearchModal() {
+    const m = document.getElementById('search-modal');
+    if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+}
+window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openSearchModal();
+    }
+    if (e.key === 'Escape') {
+        closeSearchModal();
+        closeLightbox();
+    }
+});
+
+function handleSearchInput(val) {
+    const container = document.getElementById('search-suggestions-container');
+    if (!container) return;
+    if (val.trim().length < 2) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+    }
+    fetch(`/api/search-suggestions/?q=${encodeURIComponent(val)}`)
+        .then(r => r.json())
+        .then(data => {
+            const results = data.suggestions || [];
+            container.innerHTML = '';
+            if (!results.length) {
+                const empty = document.createElement('div');
+                empty.className = 'p-3 text-xs text-zinc-500 font-mono';
+                empty.textContent = 'No matching records found.';
+                container.appendChild(empty);
+                container.classList.remove('hidden');
+                return;
+            }
+            results.forEach(item => {
+                const a = document.createElement('a');
+                a.href = item.url;
+                a.className = 'flex items-center justify-between p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] hover:border-neon-green/40 border border-transparent transition-all group';
+
+                const div = document.createElement('div');
+                const titleDiv = document.createElement('div');
+                titleDiv.className = 'text-xs font-semibold text-white group-hover:text-neon-green';
+                titleDiv.textContent = item.title;
+
+                const catDiv = document.createElement('div');
+                catDiv.className = 'text-[10px] text-zinc-400 font-mono mt-0.5';
+                catDiv.textContent = item.category || '';
+
+                div.appendChild(titleDiv);
+                div.appendChild(catDiv);
+
+                const arrow = document.createElement('span');
+                arrow.className = 'text-xs text-zinc-500 group-hover:text-neon-green group-hover:translate-x-1 transition-transform';
+                arrow.textContent = '→';
+
+                a.appendChild(div);
+                a.appendChild(arrow);
+                container.appendChild(a);
+            });
+            container.classList.remove('hidden');
+        })
+        .catch(() => {});
+}
+
+// Lightbox
+function openLightbox(src) {
+    const lb = document.getElementById('lightbox');
+    const img = document.getElementById('lightbox-img');
+    if (lb && img) {
+        img.src = src;
+        lb.classList.remove('hidden');
+        lb.classList.add('flex');
+    }
+}
+function closeLightbox() {
+    const lb = document.getElementById('lightbox');
+    if (lb) {
+        lb.classList.add('hidden');
+        lb.classList.remove('flex');
+    }
+}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

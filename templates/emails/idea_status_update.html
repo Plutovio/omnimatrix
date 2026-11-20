@@ -1,0 +1,34 @@
+{% extends 'emails/base_email.html' %}
+{% block content %}
+<h2>Great News About Your Idea Submission!</h2>
+<p>Hello {{ submission.name }},</p>
+
+<p>Your idea submission has been reviewed by the Omnimatrix evaluation team.</p>
+
+<p>Status Update: <span class="badge">{{ submission.get_status_display }}</span></p>
+
+{% if submission.status == 'accepted' %}
+<div style="background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; border-radius: 8px; padding: 18px; margin: 20px 0; color: #a7f3d0;">
+    <h3 style="margin: 0 0 8px 0; color: #34d399;">Your Idea Was Accepted! 🚀</h3>
+    <p style="margin: 0;">We have accepted <strong>"{{ submission.title }}"</strong> into the Omnimatrix roadmap! Our members are preparing to explore this concept further.</p>
+    {% if submission.converted_idea %}
+    <p style="margin-top: 10px;">You can view the newly published roadmap entry here:</p>
+    <p style="text-align: center; margin-top: 12px;">
+        <a href="{{ site_url }}/ideas/{{ submission.converted_idea.slug }}/" class="cta-btn">View Roadmap Entry →</a>
+    </p>
+    {% endif %}
+</div>
+{% elif submission.status == 'under_review' %}
+<p>Your proposal is currently undergoing technical feasibility review by our domain leads.</p>
+{% elif submission.status == 'rejected' %}
+<p>Thank you for your submission. While we are unable to prioritize this specific concept in our active development roadmap at this time, we welcome you to pitch more ideas or participate in our workshops!</p>
+{% endif %}
+
+{% if submission.reviewer_notes %}
+<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #3b1d60; border-radius: 8px; padding: 14px; margin: 16px 0;">
+    <p style="margin: 0; font-size: 13px; color: #cbd5e1;"><strong>Reviewer Feedback:</strong> {{ submission.reviewer_notes }}</p>
+</div>
+{% endif %}
+
+<p>Best regards,<br><strong>Omnimatrix Review Committee</strong></p>
+{% endblock %}

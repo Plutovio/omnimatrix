@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Community{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <!-- About Section -->
+    <div class="mb-20 animate-on-scroll">
+        <div class="section-label mb-3">// ABOUT OMNIMATRIX</div>
+        <h1 class="text-5xl font-black mb-4">The People, Vision & <span class="neon-text-green">Culture</span></h1>
+        <p class="text-dark-text text-xl mb-12 max-w-3xl">Get to know the ethos driving our club and the teams engineering solutions.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+            <div class="glass-card rounded-2xl p-8 border-t-2" style="border-top-color:#00ff88">
+                <h3 class="text-xl font-bold mb-4 neon-text-green flex items-center gap-2"><span>🎯</span> Our Mission</h3>
+                <p class="text-dark-text leading-relaxed">{{ about.mission }}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-8 border-t-2" style="border-top-color:#00d4ff">
+                <h3 class="text-xl font-bold mb-4 neon-text-blue flex items-center gap-2"><span>🔭</span> Our Vision</h3>
+                <p class="text-dark-text leading-relaxed">{{ about.vision }}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-8 border-t-2" style="border-top-color:#fbbf24">
+                <h3 class="text-xl font-bold mb-4 text-amber-400 flex items-center gap-2"><span>💡</span> What We Believe</h3>
+                <p class="text-dark-text leading-relaxed">{{ about.what_we_believe }}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-8 border-t-2" style="border-top-color:#9d4edd">
+                <h3 class="text-xl font-bold mb-4 text-purple-400 flex items-center gap-2"><span>⚡</span> What Makes Us Different</h3>
+                <p class="text-dark-text leading-relaxed">{{ about.what_makes_us_different }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Founders & Leadership -->
+    {% if founders %}
+    <div class="mb-20 animate-on-scroll">
+        <div class="section-label mb-3">// LEADERSHIP</div>
+        <h2 class="text-3xl font-bold mb-8 text-white">Founders & <span class="neon-text-green">Core Leads</span></h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            {% for member in founders %}
+                {% include 'community/member_card.html' with member=member %}
+            {% endfor %}
+            {% for member in leads %}
+                {% include 'community/member_card.html' with member=member %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Divisions -->
+    <div class="mb-20">
+        <div class="section-label mb-3">// TEAMS & DIVISIONS</div>
+        <h2 class="text-3xl font-bold mb-8 text-white">Our Engineering <span class="neon-text-blue">Divisions</span></h2>
+
+        {% for division in divisions %}
+        <div class="mb-14 animate-on-scroll">
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background:linear-gradient(135deg,#00ff8820,#00d4ff20); border:1px solid #00ff8840">{{ division.icon|default:"⚡" }}</div>
+                <div>
+                    <h3 class="text-2xl font-bold text-white">{{ division.name }}</h3>
+                    {% if division.description %}<p class="text-dark-text text-sm">{{ division.description }}</p>{% endif %}
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {% for member in division.members.all %}
+                    {% if member.is_active %}
+                        {% include 'community/member_card.html' with member=member %}
+                    {% endif %}
+                {% empty %}
+                    <div class="col-span-full text-xs font-mono text-dark-text">Division members will appear here as they are added in Admin.</div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Updates Feed -->
+    <div class="mt-20 border-t border-dark-border pt-12">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+                <div class="section-label mb-2">// CLUB FEED</div>
+                <h2 class="text-3xl font-bold text-white">Live Updates & Announcements</h2>
+            </div>
+            <!-- Type filters -->
+            <div class="flex flex-wrap gap-2">
+                <a href="/community/" class="px-4 py-1.5 rounded-full text-xs font-mono border {% if not selected_type %}border-neon-green text-neon-green bg-emerald-950/20{% else %}border-dark-border text-dark-text hover:border-slate-500{% endif %}">All</a>
+                {% for val, label in update_types %}
+                <a href="?type={{ val }}" class="px-4 py-1.5 rounded-full text-xs font-mono border {% if selected_type == val %}border-neon-green text-neon-green bg-emerald-950/20{% else %}border-dark-border text-dark-text hover:border-slate-500{% endif %}">{{ label }}</a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            {% for update in updates %}
+            <a href="/community/updates/{{ update.slug }}/" class="glass-card rounded-2xl p-6 flex flex-col sm:flex-row items-start gap-6 group cursor-pointer block hover:border-neon-green/40 transition-all">
+                <div class="w-16 text-center flex-shrink-0 bg-white/5 py-3 px-2 rounded-xl border border-dark-border">
+                    <div class="text-2xl font-bold text-white font-mono">{{ update.date|date:"d" }}</div>
+                    <div class="text-xs text-dark-text font-mono uppercase">{{ update.date|date:"M" }}</div>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs px-2.5 py-0.5 rounded font-mono" style="background:#00ff8815; color:#00ff88">{{ update.get_update_type_display }}</span>
+                    </div>
+                    <h3 class="font-bold text-xl text-white group-hover:text-neon-green transition-colors">{{ update.title }}</h3>
+                    <p class="text-dark-text text-sm mt-2 leading-relaxed">{{ update.content|truncatewords:35 }}</p>
+                </div>
+            </a>
+            {% empty %}
+            <p class="text-dark-text text-center py-10">No updates found for this filter.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

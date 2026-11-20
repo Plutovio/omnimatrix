@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ update.title }} | Updates{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="/community/" class="text-sm text-dark-text hover:text-neon-green mb-8 inline-flex items-center gap-2">← Back to Community</a>
+    <div class="glass-card rounded-2xl p-8 md:p-12">
+        <span class="text-xs px-2.5 py-1 rounded font-mono" style="background:#00ff8815; color:#00ff88">{{ update.get_update_type_display }}</span>
+        <h1 class="text-4xl font-black mt-4 mb-2 text-white">{{ update.title }}</h1>
+        <p class="text-sm text-dark-text font-mono mb-8">{{ update.date|date:"F j, Y" }}</p>
+        {% if update.image %}
+        <div class="rounded-xl overflow-hidden mb-8 max-h-96">
+            <img src="{{ update.image.url }}" alt="{{ update.title }}" class="w-full h-full object-cover">
+        </div>
+        {% endif %}
+        <div class="text-dark-text leading-relaxed text-base space-y-4">{{ update.content|linebreaks }}</div>
+    </div>
+</div>
+{% endblock %}

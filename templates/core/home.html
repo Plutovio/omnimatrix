@@ -1,0 +1,579 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}OMNIMATRIX | Build What's Next.{% endblock %}
+
+{% block content %}
+<!-- 1. HERO SECTION: Full-Width Cinematic Background with Overlay & Parallax Drift -->
+<section class="relative min-h-[90vh] lg:h-[92vh] w-full flex flex-col justify-between pt-20 pb-28 overflow-hidden">
+    <!-- FULL-BLEED BACKGROUND LAYER: Real artwork with object-fit: cover, object-position: right center, slow floating drift -->
+    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
+        <img src="{% static 'assets/hero-scene.webp' %}" alt="Omnimatrix Scene Artwork" 
+             class="w-full h-full object-cover object-[right_center] hero-parallax-drift">
+    </div>
+
+    <!-- OVERLAYS ON TOP OF THE ARTWORK -->
+    <!-- 1. Left-to-right gradient: rgba(6,11,9,0.95) 0% → rgba(6,11,9,0.55) 45% → transparent 75% -->
+    <div class="absolute inset-0 z-10 pointer-events-none" style="background: linear-gradient(90deg, rgba(6,11,9,0.95) 0%, rgba(6,11,9,0.55) 45%, rgba(6,11,9,0) 75%);"></div>
+    <!-- 2. Bottom fade into #060b09 over the last 25% -->
+    <div class="absolute inset-0 z-10 pointer-events-none" style="background: linear-gradient(180deg, rgba(6,11,9,0) 75%, #060b09 100%);"></div>
+    <!-- 3. Soft vignette -->
+    <div class="absolute inset-0 z-10 pointer-events-none" style="background: radial-gradient(circle at center, transparent 40%, rgba(6,11,9,0.65) 100%);"></div>
+
+    <!-- Hanging OMNIMATRIX Vertical Banner Overlay on the left-center of the art with gentle sway animation -->
+    <div class="hidden lg:block absolute left-[35%] xl:left-[36%] top-[12%] z-20 pointer-events-none banner-sway">
+        <div class="relative w-14 xl:w-16 bg-[#0a1a12]/95 border-x border-b border-neon-green/40 shadow-[0_16px_35px_rgba(0,0,0,0.85),0_0_20px_rgba(25,245,139,0.2)] flex flex-col items-center pt-3 pb-5 px-1"
+             style="clip-path: polygon(0% 0%, 100% 0%, 100% calc(100% - 12px), 50% 100%, 0% calc(100% - 12px));">
+            <div class="w-6 h-6 rounded bg-neon-green/20 border border-neon-green/60 flex items-center justify-center text-neon-green text-xs shadow-[0_0_10px_rgba(25,245,139,0.5)] mb-2">
+                ⬢
+            </div>
+            <span class="font-mono text-[9px] xl:text-[10px] tracking-[0.35em] text-neon-green font-bold uppercase" style="writing-mode: vertical-rl; text-orientation: upright;">
+                OMNIMATRIX
+            </span>
+            <div class="mt-2 text-neon-green text-[10px] opacity-70">❖</div>
+        </div>
+    </div>
+
+    <div class="relative z-20 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 flex-1 flex flex-col justify-center">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Main Content (Left): Fits in 1536x1024 viewport without scrolling -->
+            <div class="lg:col-span-8 xl:col-span-9 space-y-4">
+                <!-- Eyebrow: plain small mono green text, NO pill container, NO border -->
+                <div class="font-mono text-xs sm:text-sm text-neon-green font-semibold tracking-wider flex items-center gap-2">
+                    <span>&gt;</span>
+                    <span>STUDENTS &times; TECHNOLOGY &times; IMPACT</span>
+                </div>
+
+                <!-- Headline: BUILD / WHAT'S / NEXT. driven by config.hero_headline or default -->
+                <h1 class="font-pixel text-white font-black tracking-tight select-none uppercase space-y-0.5" 
+                    style="font-size: clamp(56px, 6.5vw, 96px); line-height: 0.95;">
+                    {% with headline=config.hero_headline|default:"BUILD WHAT'S NEXT." %}
+                        {% with words=headline.split %}
+                            {% if words|length >= 3 %}
+                                <span class="block text-white" style="color: #ffffff; -webkit-text-fill-color: #ffffff; text-shadow: 3px 3px 0px rgba(0,0,0,0.6);">{{ words.0 }}</span>
+                                <span class="block text-white" style="color: #ffffff; -webkit-text-fill-color: #ffffff; text-shadow: 3px 3px 0px rgba(0,0,0,0.6);">{{ words.1 }}</span>
+                                <span class="block" style="color: #19f58b; -webkit-text-fill-color: #19f58b; text-shadow: 0 0 24px rgba(25,245,139,0.45), 3px 3px 0 rgba(0,0,0,0.5);">
+                                    {{ words|slice:"2:"|join:" " }}<span class="blinking-cursor"></span>
+                                </span>
+                            {% elif words|length == 2 %}
+                                <span class="block text-white" style="color: #ffffff; -webkit-text-fill-color: #ffffff; text-shadow: 3px 3px 0px rgba(0,0,0,0.6);">{{ words.0 }}</span>
+                                <span class="block" style="color: #19f58b; -webkit-text-fill-color: #19f58b; text-shadow: 0 0 24px rgba(25,245,139,0.45), 3px 3px 0 rgba(0,0,0,0.5);">
+                                    {{ words.1 }}<span class="blinking-cursor"></span>
+                                </span>
+                            {% else %}
+                                <span class="block" style="color: #19f58b; -webkit-text-fill-color: #19f58b; text-shadow: 0 0 24px rgba(25,245,139,0.45), 3px 3px 0 rgba(0,0,0,0.5);">
+                                    {{ headline }}<span class="blinking-cursor"></span>
+                                </span>
+                            {% endif %}
+                        {% endwith %}
+                    {% endwith %}
+                </h1>
+
+                <!-- Mission Paragraph -->
+                <p class="text-sm sm:text-base text-matrix-muted max-w-xl leading-relaxed font-sans font-light">
+                    {{ config.hero_subheadline|default:"Students building autonomous robotics, AI and open innovations — block by block." }}
+                </p>
+
+                <!-- Dual Action Buttons -->
+                <div class="flex flex-wrap items-center gap-4 pt-4">
+                    <a href="/apply/" class="pill-btn-glow !py-3.5 !px-7 !text-sm">
+                        <span>Join the Matrix</span>
+                        <span class="text-xs">→</span>
+                    </a>
+                    <a href="/projects/" class="pill-btn-subtle !py-3.5 !px-6 !text-sm flex items-center gap-2.5">
+                        <span class="text-xs text-neon-green">▶</span>
+                        <span>Explore Projects</span>
+                    </a>
+                </div>
+
+                <!-- Database-Driven Site Stats -->
+                {% if stats %}
+                <div class="flex flex-wrap items-center gap-6 sm:gap-8 pt-3">
+                    {% for stat in stats|slice:":4" %}
+                    <div class="flex items-center gap-2.5">
+                        {% if stat.icon %}
+                        <span class="text-neon-green text-base">{{ stat.icon }}</span>
+                        {% else %}
+                        <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b]"></span>
+                        {% endif %}
+                        <div>
+                            <div class="font-display text-base sm:text-lg font-black text-white leading-none">
+                                {{ stat.value }}
+                            </div>
+                            <div class="text-[9px] font-mono uppercase tracking-wider text-matrix-muted mt-0.5">
+                                {{ stat.label }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Right-Edge Content: Vertical stack and Watch Our Story pill -->
+            <div class="lg:col-span-4 xl:col-span-3 hidden lg:flex flex-col justify-between items-end h-[360px] py-1">
+                <!-- Vertical Stack at Right Edge: 1px green left border, tiny mono caps, muted -->
+                <div class="border-l border-neon-green/60 pl-3.5 py-1 text-left space-y-0.5">
+                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">IDEAS</div>
+                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">PEOPLE</div>
+                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">TECHNOLOGY</div>
+                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">A BETTER</div>
+                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">TOMORROW</div>
+                </div>
+
+                <!-- Watch Our Story pill button at bottom-right of hero -->
+                <a href="/memories/" class="pill-btn-subtle !py-2.5 !px-5 text-xs flex items-center gap-3 border-white/15 hover:border-neon-green shadow-xl group">
+                    <div class="w-6 h-6 rounded-full bg-neon-green/20 border border-neon-green/50 flex items-center justify-center text-neon-green text-[10px] group-hover:bg-neon-green group-hover:text-black transition-colors">
+                        ▶
+                    </div>
+                    <span class="text-white font-medium text-xs">Watch Our Story</span>
+                    <span class="text-neon-green text-xs group-hover:translate-x-0.5 transition-transform">→</span>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- 2. UPCOMING EVENT HIGHLIGHT PANEL (Overlaps bottom of hero by -90px, visible in first viewport) -->
+{% if highlight_event %}
+<div class="relative z-30 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 -mt-[90px]">
+    <div class="glass-panel p-5 sm:p-6 sm:px-8 border border-white/[0.08] shadow-2xl !rounded-[16px] backdrop-blur-[14px]" style="background: rgba(8,16,13,0.72);">
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            
+            <!-- Left: Event Information -->
+            <a href="/events/{{ highlight_event.slug }}/" class="flex flex-col sm:flex-row items-start sm:items-center gap-5 group">
+                <div class="w-48 sm:w-56 h-28 sm:h-32 rounded-xl overflow-hidden border border-white/10 flex-shrink-0 bg-black/60 relative green-tint-overlay">
+                    {% if highlight_event.cover_image %}
+                    <img src="{{ highlight_event.cover_image.url }}" alt="{{ highlight_event.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    {% else %}
+                    <img src="{% static 'images/event_summit_banner.jpg' %}" alt="{{ highlight_event.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/events.webp' %}'">
+                    {% endif %}
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#060b09] via-transparent to-transparent"></div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 text-neon-green font-mono text-[11px] uppercase tracking-wider mb-1 font-semibold">
+                        <span>📅</span>
+                        <span>UPCOMING EVENT</span>
+                        {% if highlight_event.event_type %}
+                        <span class="text-white/40">·</span>
+                        <span class="text-zinc-300 font-normal">{{ highlight_event.event_type.name }}</span>
+                        {% endif %}
+                    </div>
+                    <h3 class="font-display text-xl sm:text-2xl font-bold text-white tracking-wide group-hover:text-neon-green transition-colors">
+                        {{ highlight_event.name }}
+                    </h3>
+                    <p class="text-xs sm:text-sm text-matrix-muted mt-1 max-w-lg leading-relaxed font-sans line-clamp-2">
+                        {{ highlight_event.description }}
+                    </p>
+                    <div class="flex items-center gap-5 text-xs font-mono text-matrix-muted mt-2.5">
+                        <span>📅 {{ highlight_event.date|date:"M j, Y" }}{% if highlight_event.end_date %} - {{ highlight_event.end_date|date:"M j, Y" }}{% endif %}</span>
+                        <span>📍 {{ highlight_event.location|upper }}</span>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Right: Countdown Tickers & Outlined Green CTA -->
+            <div class="flex flex-wrap items-center gap-5 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 pt-4 lg:pt-0 border-white/10">
+                <!-- Countdown Squares (Target from highlight_event) -->
+                <div class="flex items-center gap-2.5 text-center font-mono" id="summit-countdown" data-target="{{ highlight_event.date|date:'Y-m-d' }}T00:00:00Z">
+                    <div class="px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[54px]">
+                        <div class="text-xl font-bold text-white" id="summit-days">00</div>
+                        <div class="text-[9px] text-matrix-subtle uppercase tracking-widest mt-0.5">DAYS</div>
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[54px]">
+                        <div class="text-xl font-bold text-white" id="summit-hrs">00</div>
+                        <div class="text-[9px] text-matrix-subtle uppercase tracking-widest mt-0.5">HRS</div>
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[54px]">
+                        <div class="text-xl font-bold text-white" id="summit-min">00</div>
+                        <div class="text-[9px] text-matrix-subtle uppercase tracking-widest mt-0.5">MIN</div>
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-xl bg-black/70 border border-neon-green/50 min-w-[54px] shadow-neon-sm">
+                        <div class="text-xl font-bold text-neon-green" id="summit-sec">00</div>
+                        <div class="text-[9px] text-matrix-subtle uppercase tracking-widest mt-0.5">SEC</div>
+                    </div>
+                </div>
+
+                <!-- Outlined Green CTA directly linking to event details -->
+                <a href="/events/{{ highlight_event.slug }}/" class="pill-btn-subtle !border-neon-green !text-neon-green hover:!bg-neon-green hover:!text-black !py-3.5 !px-6 !text-xs font-bold whitespace-nowrap shadow-neon-sm">
+                    <span>Register Now</span>
+                    <span class="text-xs">→</span>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 3. SECTION: EXPLORE THE MATRIX (Two-Tone Heading, Right Tagline, 5 Cards) -->
+<section class="pt-24 pb-14 relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 pb-4 border-b border-white/10">
+        <div>
+            <h2 class="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
+                <span>EXPLORE</span> <span class="neon-gradient-text">THE MATRIX</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-matrix-muted font-sans mt-1">Everything you need to build, learn and grow.</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span class="text-xs text-matrix-subtle font-mono hidden md:inline">Navigating 5 Core Pillars</span>
+            <div class="flex items-center gap-2">
+                <a href="/projects/" class="btn-circle-arrow" title="Previous Pillar">←</a>
+                <a href="/projects/" class="btn-circle-arrow" title="Next Pillar">→</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5 Cards: Full Image Fill, Dark Gradient Overlay, Green Icon, Title, Muted Desc, Circular Green Arrow -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+        
+        <!-- Card 1: Projects -->
+        <a href="/projects/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+            <div>
+                <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
+                    <img src="{% static 'images/explore_projects.jpg' %}" alt="Projects" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/projects.webp' %}'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-2 text-neon-green text-sm font-sans font-bold mb-1.5">
+                        <span class="text-base">📦</span>
+                        <span>Projects</span>
+                    </div>
+                    <p class="text-xs text-matrix-muted leading-relaxed font-sans">Explore real creations.</p>
+                </div>
+            </div>
+            <div class="px-5 pb-5 flex justify-end">
+                <div class="btn-circle-arrow">→</div>
+            </div>
+        </a>
+
+        <!-- Card 2: Ideas -->
+        <a href="/ideas/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+            <div>
+                <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
+                    <img src="{% static 'images/explore_ideas.jpg' %}" alt="Ideas" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/ideas.webp' %}'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-2 text-neon-green text-sm font-sans font-bold mb-1.5">
+                        <span class="text-base">💡</span>
+                        <span>Ideas</span>
+                    </div>
+                    <p class="text-xs text-matrix-muted leading-relaxed font-sans">Share and discuss ideas.</p>
+                </div>
+            </div>
+            <div class="px-5 pb-5 flex justify-end">
+                <div class="btn-circle-arrow">→</div>
+            </div>
+        </a>
+
+        <!-- Card 3: Skill Tracks -->
+        <a href="/community/skills/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+            <div>
+                <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
+                    <img src="{% static 'images/explore_skills.jpg' %}" alt="Skill Tracks" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/skills.webp' %}'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-2 text-neon-green text-sm font-sans font-bold mb-1.5">
+                        <span class="text-base">📊</span>
+                        <span>Skill Tracks</span>
+                    </div>
+                    <p class="text-xs text-matrix-muted leading-relaxed font-sans">Learn, upskill and grow.</p>
+                </div>
+            </div>
+            <div class="px-5 pb-5 flex justify-end">
+                <div class="btn-circle-arrow">→</div>
+            </div>
+        </a>
+
+        <!-- Card 4: Community -->
+        <a href="/community/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+            <div>
+                <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
+                    <img src="{% static 'images/explore_community.jpg' %}" alt="Community" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/community.webp' %}'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-2 text-neon-green text-sm font-sans font-bold mb-1.5">
+                        <span class="text-base">👥</span>
+                        <span>Community</span>
+                    </div>
+                    <p class="text-xs text-matrix-muted leading-relaxed font-sans">Meet, collaborate and build together.</p>
+                </div>
+            </div>
+            <div class="px-5 pb-5 flex justify-end">
+                <div class="btn-circle-arrow">→</div>
+            </div>
+        </a>
+
+        <!-- Card 5: Events & Competitions -->
+        <a href="/events/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+            <div>
+                <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
+                    <img src="{% static 'images/explore_events.jpg' %}" alt="Events" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/events.webp' %}'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-2 text-neon-green text-sm font-sans font-bold mb-1.5">
+                        <span class="text-base">🏆</span>
+                        <span>Events &amp; Tournaments</span>
+                    </div>
+                    <p class="text-xs text-matrix-muted leading-relaxed font-sans">Participate, compete and win.</p>
+                </div>
+            </div>
+            <div class="px-5 pb-5 flex justify-end">
+                <div class="btn-circle-arrow">→</div>
+            </div>
+        </a>
+
+    </div>
+</section>
+
+<!-- FEATURED PROJECTS -->
+{% if featured_projects %}
+<section class="py-14 relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+            <div class="font-mono text-xs tracking-widest text-neon-green mb-1.5 font-semibold">
+                &gt; REALMS OF INNOVATION // TOP CREATIONS
+            </div>
+            <h2 class="font-pixel text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                FEATURED <span class="neon-gradient-text">PROJECTS.</span>
+            </h2>
+        </div>
+        <a href="/projects/" class="text-xs font-mono text-neon-green hover:underline inline-flex items-center gap-1.5 transition-colors">
+            <span>Explore All Projects</span> <span>→</span>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for project in featured_projects|slice:":3" %}
+        <a href="/projects/{{ project.slug }}/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+            <div>
+                <div class="h-44 w-full overflow-hidden relative green-tint-overlay">
+                    {% if project.cover_image %}
+                    <img src="{{ project.cover_image.url }}" alt="{{ project.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    {% else %}
+                    <div class="w-full h-full bg-[#08100d] flex items-center justify-center text-4xl">
+                        {% if project.category.slug == 'ai-ml' or project.category.slug == 'aiml' %}🤖{% elif project.category.slug == 'robotics' %}⚙️{% elif project.category.slug == 'research' %}🔬{% else %}💡{% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
+                    {% if project.category %}
+                    <div class="absolute top-3 left-3">
+                        <span class="px-2.5 py-0.5 rounded-full bg-black/70 backdrop-blur-md border border-neon-green/40 text-[10px] font-mono tracking-wider text-neon-green uppercase font-semibold">
+                            {{ project.category.name }}
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="p-5">
+                    <div class="flex items-center gap-2 mb-2 font-mono text-[10px] text-neon-green font-semibold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b]"></span>
+                        <span>STATUS: {{ project.get_status_display|upper }}</span>
+                    </div>
+                    <h3 class="font-display text-lg font-bold text-white group-hover:text-neon-green transition-colors">{{ project.name }}</h3>
+                    <p class="text-xs text-matrix-muted mt-2 line-clamp-2 leading-relaxed font-sans">{{ project.short_description }}</p>
+                    {% if project.technologies.all %}
+                    <div class="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-white/10">
+                        {% for tag in project.technologies.all|slice:":3" %}
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-black/60 text-neon-green border border-neon-green/30">{{ tag.name }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="px-5 pb-5 flex justify-end">
+                <div class="btn-circle-arrow">→</div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- 4. ACTIVE COMPETITIONS BLOCK -->
+<section class="py-14 relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+            <div class="font-mono text-xs tracking-widest text-neon-green mb-1.5 font-semibold">
+                &gt; TOURNAMENT PREPARATIONS // "SORTING SYSTEMS"
+            </div>
+            <h2 class="font-pixel text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                UPCOMING <span class="neon-gradient-text">COMPETITIONS.</span>
+            </h2>
+        </div>
+        <a href="/events/?status=upcoming" class="text-xs font-mono text-neon-green hover:underline inline-flex items-center gap-1.5 transition-colors">
+            <span>Filter by Track &amp; Month</span> <span>→</span>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {% for comp in upcoming_competitions %}
+        <div class="cyber-card p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono border border-white/10 bg-black/60 text-zinc-300 uppercase font-semibold">
+                        {{ comp.get_level_display }}
+                    </span>
+                    {% if comp.track %}
+                    <span class="text-[10px] font-mono text-neon-green bg-emerald-950/40 px-2.5 py-0.5 rounded-full border border-neon-green/30">{{ comp.track.name }}</span>
+                    {% endif %}
+                </div>
+
+                <h3 class="font-pixel text-lg font-bold text-white mb-1 group-hover:text-neon-green transition-colors">
+                    {{ comp.title }}
+                </h3>
+
+                <div class="text-xs font-mono text-matrix-muted mb-4 flex items-center gap-2">
+                    <span class="text-zinc-500">Theme:</span>
+                    <span class="text-zinc-200 font-medium">{{ comp.theme }}</span>
+                </div>
+
+                <!-- Deadline countdown -->
+                {% if comp.deadline %}
+                <div class="glass-panel p-3 mb-4 text-xs font-mono {% if comp.is_deadline_within_7_days %}border-yellow-500/50 text-yellow-300{% else %}border-white/10 text-matrix-muted{% endif %}">
+                    <div class="text-[9px] uppercase tracking-wider mb-1 flex items-center justify-between text-zinc-400">
+                        <span>Deadline Countdown</span>
+                        {% if comp.is_deadline_within_7_days %}
+                        <span class="text-yellow-400 font-bold">&lt; 7 DAYS</span>
+                        {% endif %}
+                    </div>
+                    <div class="countdown-timer font-bold text-sm text-neon-green" data-deadline="{{ comp.deadline|date:'c' }}">
+                        {{ comp.deadline|date:"M d, Y" }}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Team Lead & Squad Avatars -->
+                <div class="space-y-2 mb-4 pt-3 border-t border-white/10 text-xs font-sans">
+                    {% if comp.team_lead %}
+                    <div class="flex items-center gap-2.5">
+                        {% if comp.team_lead.photo %}
+                        <img src="{{ comp.team_lead.photo.url }}" alt="{{ comp.team_lead.name }}" class="w-6 h-6 rounded-full object-cover border border-neon-green/40">
+                        {% else %}
+                        <div class="w-6 h-6 rounded-full bg-emerald-950 border border-neon-green/40 flex items-center justify-center text-[10px] text-neon-green font-bold">
+                            {{ comp.team_lead.name|slice:":1" }}
+                        </div>
+                        {% endif %}
+                        <div class="truncate">
+                            <span class="text-[10px] text-zinc-500 font-mono block">Lead:</span>
+                            <span class="text-zinc-200 font-medium truncate">{{ comp.team_lead.name }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if comp.team_roster.all %}
+                    <div class="flex items-center gap-2 pt-1.5">
+                        <span class="text-[10px] text-zinc-500 font-mono mr-1">Roster:</span>
+                        <div class="flex -space-x-2 overflow-hidden">
+                            {% for role_obj in comp.team_roster.all|slice:":4" %}
+                                {% if role_obj.member.photo %}
+                                <img src="{{ role_obj.member.photo.url }}" alt="{{ role_obj.member.name }}" title="{{ role_obj.member.name }} ({{ role_obj.role }})" class="w-6 h-6 rounded-full object-cover border border-[#060b09] ring-1 ring-neon-green/50">
+                                {% else %}
+                                <div title="{{ role_obj.member.name }} ({{ role_obj.role }})" class="w-6 h-6 rounded-full bg-emerald-950 border border-neon-green/50 text-[10px] text-neon-green flex items-center justify-center font-mono">
+                                    {{ role_obj.member.name|slice:":1" }}
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <a href="{% url 'events:competition_detail' slug=comp.slug %}" class="pill-btn-glow w-full text-center !text-xs !py-2.5">
+                Inspect Squad →
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-span-full glass-panel p-10 text-center text-matrix-muted font-mono text-xs">
+            No upcoming tournaments scheduled right now. Check back soon!
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- 5. FINAL CALL TO ACTION: ENTER THE MATRIX -->
+<section class="py-16 relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <div class="glass-panel p-12 sm:p-16 relative overflow-hidden border-neon-green/30 shadow-neon-lg">
+        <div class="relative z-10 max-w-xl mx-auto space-y-5">
+            <div class="font-mono text-xs tracking-widest text-neon-green uppercase font-semibold">// JOIN OUR TECH CLUB</div>
+            <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
+                ENTER THE <span class="neon-gradient-text">MATRIX.</span>
+            </h2>
+            <p class="text-sm sm:text-base text-matrix-muted leading-relaxed font-sans font-light">
+                Whether you build neural networks, solder robot microcontrollers, publish research, or have never placed a block of code in your life — you belong here.
+            </p>
+            <div class="pt-3">
+                <a href="/apply/" class="pill-btn-glow !px-9 !py-4 !text-base">
+                    <span>Apply to Join the Matrix</span>
+                    <span class="text-xs">→</span>
+                </a>
+            </div>
+            <p class="text-xs font-mono text-matrix-subtle tracking-wider">
+                NO PRIOR SKILLS REQUIRED · OPEN TO ALL DISCIPLINES
+            </p>
+        </div>
+    </div>
+</section>
+
+{% block extra_js %}
+<script>
+// Live Summit Digital Countdown
+function updateSummitCountdown() {
+    const elCountdown = document.getElementById('summit-countdown');
+    const targetIso = elCountdown?.dataset?.target || '2027-04-03T00:00:00Z';
+    const summitTarget = new Date(targetIso).getTime();
+    const now = new Date().getTime();
+    const diff = Math.max(0, summitTarget - now);
+
+    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const s = Math.floor((diff % (1000 * 60)) / 1000);
+
+    const elD = document.getElementById('summit-days');
+    const elH = document.getElementById('summit-hrs');
+    const elM = document.getElementById('summit-min');
+    const elS = document.getElementById('summit-sec');
+    if (elD) elD.innerText = String(d).padStart(2, '0');
+    if (elH) elH.innerText = String(h).padStart(2, '0');
+    if (elM) elM.innerText = String(m).padStart(2, '0');
+    if (elS) elS.innerText = String(s).padStart(2, '0');
+}
+
+// Deadlines Countdown
+function updateDeadlines() {
+    document.querySelectorAll('.countdown-timer').forEach(el => {
+        const deadlineStr = el.dataset.deadline;
+        if (!deadlineStr) return;
+        const deadline = new Date(deadlineStr).getTime();
+        const now = new Date().getTime();
+        const diff = deadline - now;
+        if (diff <= 0) {
+            el.innerHTML = '<span class="text-zinc-500">Deadline Passed</span>';
+            return;
+        }
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const secs = Math.floor((diff % (1000 * 60)) / 1000);
+        el.innerHTML = `${days}d ${hours}h ${mins}m ${secs}s`;
+    });
+}
+
+updateSummitCountdown();
+updateDeadlines();
+setInterval(() => {
+    updateSummitCountdown();
+    updateDeadlines();
+}, 1000);
+</script>
+{% endblock %}
+{% endblock %}

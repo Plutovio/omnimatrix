@@ -1,0 +1,29 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}Omnimatrix Application: Under Review{% endblock %}
+
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #38bdf8; text-transform: uppercase; margin-bottom: 8px;">
+  &gt; APPLICATION STATUS: UNDER REVIEW
+</p>
+
+<h2 style="font-size: 22px; color: #ffffff; margin-top: 0; margin-bottom: 16px;">
+  Hello {{ first_name }},
+</h2>
+
+<p>
+  Our recruitment committee has completed the preliminary assessment of your application to <strong>Omnimatrix</strong>.
+</p>
+
+<div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 16px; margin: 20px 0; font-size: 13px; color: #e0f2fe; line-height: 1.6;">
+  Your submission is actively being reviewed by lead reviewers from your preferred technical divisions. We will notify you with the next decision and scheduling steps shortly.
+</div>
+
+<p style="font-size: 13px; color: #94a3b8;">
+  Thank you for your patience while we evaluate submissions across all divisions.
+</p>
+
+<p style="margin-top: 28px; font-size: 13px; color: #94a3b8;">
+  Best regards,<br>
+  <strong style="color: #f1f5f9;">Omnimatrix Recruitment Committee</strong>
+</p>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'emails/base_email.html' %}
+{% block content %}
+<h2>Hello {{ application.name }},</h2>
+<p>There is an update on your application to <strong>Omnimatrix</strong>!</p>
+
+<p>Your application status is now: <span class="badge">{{ application.get_status_display }}</span></p>
+
+{% if application.status == 'shortlisted' %}
+<p>Congratulations! You have been <strong>shortlisted</strong> for the interview phase.</p>
+{% if interview_link %}
+<p>Please select an interview slot that works best for your schedule:</p>
+<p style="text-align: center;">
+    <a href="{{ interview_link }}" class="cta-btn">Choose Your Interview Slot →</a>
+</p>
+<p style="font-size: 12px; color: #94a3b8;">This scheduling link is secure and valid for the next 7 days.</p>
+{% endif %}
+
+{% elif application.status == 'accepted' %}
+<div style="background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; border-radius: 8px; padding: 18px; margin: 20px 0; color: #a7f3d0;">
+    <h3 style="margin: 0 0 8px 0; color: #34d399;">Welcome to the Matrix! 🎉</h3>
+    <p style="margin: 0;">We are thrilled to accept you as a member of Omnimatrix. Our team leads will reach out to you directly for onboarding, division assignment, and kick-off details.</p>
+</div>
+
+{% elif application.status == 'reviewed' %}
+<p>Our review committee has completed the initial assessment of your application. We will follow up with scheduling and decision updates shortly.</p>
+
+{% elif application.status == 'rejected' %}
+<p>Thank you for taking the time to apply and share your enthusiasm with us. While we are unable to extend an invitation for this cohort due to capacity constraints, we encourage you to stay active in our open workshops and apply again during the next cycle!</p>
+{% endif %}
+
+{% if application.notes and application.status != 'rejected' %}
+<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #3b1d60; border-radius: 8px; padding: 14px; margin: 16px 0;">
+    <p style="margin: 0; font-size: 13px; color: #cbd5e1;"><strong>Note from Team:</strong> {{ application.notes }}</p>
+</div>
+{% endif %}
+
+<p>Best regards,<br><strong>Omnimatrix Recruitment Committee</strong></p>
+{% endblock %}

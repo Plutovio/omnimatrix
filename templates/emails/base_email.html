@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block subject %}{{ subject }}{% endblock %}</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #06030c;
+            color: #f1f5f9;
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #0d0718;
+            border: 1px solid #3b1d60;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #1f0b38 0%, #0d0718 100%);
+            padding: 30px 24px;
+            text-align: center;
+            border-bottom: 1px solid #3b1d60;
+        }
+        .logo-title {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.2em;
+            color: #ffffff;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .tagline {
+            color: #c084fc;
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            margin-top: 6px;
+            text-transform: uppercase;
+        }
+        .content {
+            padding: 32px 28px;
+            color: #e2e8f0;
+            font-size: 14px;
+        }
+        .content h1, .content h2, .content h3 {
+            color: #ffffff;
+            margin-top: 0;
+        }
+        .cta-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
+            color: #ffffff !important;
+            padding: 12px 28px;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 13px;
+            text-decoration: none;
+            letter-spacing: 0.05em;
+            margin: 20px 0;
+        }
+        .footer {
+            padding: 24px;
+            text-align: center;
+            font-size: 11px;
+            color: #94a3b8;
+            border-top: 1px solid #1f0b38;
+            background: #07030e;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(168, 85, 247, 0.2);
+            border: 1px solid #a855f7;
+            color: #c084fc;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body style="background-color: #06030c; padding: 20px 10px;">
+    <div class="container">
+        <div class="header">
+            <div class="logo-title">OMNIMATRIX</div>
+            <div class="tagline">Where AI, Robotics & Research Converge</div>
+        </div>
+        <div class="content">
+            {% block content %}{% endblock %}
+        </div>
+        <div class="footer">
+            <p>© Omnimatrix Tech Community • Build What's Next</p>
+            <p><a href="{{ site_url }}" style="color: #a855f7; text-decoration: none;">Visit Omnimatrix Club Portal</a></p>
+        </div>
+    </div>
+</body>
+</html>

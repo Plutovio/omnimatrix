@@ -1,0 +1,2443 @@
+{% extends 'base.html' %}
+{% block title %}Admin Control Center | Omnimatrix{% endblock %}
+
+{% block extra_head %}
+<style>
+    .portal-tab-btn {
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        background: rgba(8, 16, 13, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        font-family: 'Space Grotesk', sans-serif;
+        color: rgba(255, 255, 255, 0.65);
+    }
+    .portal-tab-btn:hover {
+        background: rgba(25, 245, 139, 0.1);
+        color: #ffffff;
+        border-color: rgba(25, 245, 139, 0.5);
+    }
+    .portal-tab-btn.active {
+        background: #19f58b !important;
+        color: #060b09 !important;
+        border-color: #19f58b !important;
+        box-shadow: 0 0 20px rgba(25, 245, 139, 0.4) !important;
+        font-weight: 700;
+    }
+    .cyber-input {
+        background: rgba(6, 11, 9, 0.85) !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        color: #ffffff !important;
+        border-radius: 10px !important;
+        padding: 8px 14px;
+        font-size: 0.82rem;
+        transition: all 0.15s ease;
+    }
+    .cyber-input:focus {
+        outline: none !important;
+        border-color: #19f58b !important;
+        box-shadow: 0 0 16px rgba(25, 245, 139, 0.3) !important;
+    }
+    .modal-backdrop {
+        background: rgba(6, 11, 9, 0.92);
+        backdrop-filter: blur(14px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- Top Command Center Banner -->
+    <div class="glass-panel p-6 sm:p-8 mb-8 relative overflow-hidden border border-purple-500/30 bg-gradient-to-r from-[#120726] via-[#0d0718] to-[#120726]">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div>
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="font-mono text-[10px] tracking-[0.25em] text-purple-300 uppercase">OMNIMATRIX // IN-WEBSITE COMMAND CENTER</span>
+                </div>
+                <h1 class="font-cinzel text-3xl sm:text-4xl font-black text-white flex items-center gap-3">
+                    ADMIN <span class="text-glow-gradient">PORTAL</span>
+                </h1>
+                <p class="text-xs text-slate-400 font-light mt-1.5 max-w-xl">
+                    Live management control for projects, research roadmaps, tournament squads, operations, candidate evaluations, and curriculum.
+                </p>
+            </div>
+
+            <!-- Profile & Quick Action Bar -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="bg-purple-950/60 border border-purple-900/60 rounded-xl px-4 py-2.5 text-right font-mono text-xs">
+                    <div class="text-purple-300 font-medium">{{ request.user.get_full_name|default:request.user.username }}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">Role: <span class="text-emerald-400">{{ profile.get_role_display|default:"Admin" }}</span></div>
+                </div>
+                
+                <a href="/dashboard/" class="pill-btn-subtle !text-xs !py-2 !px-4" title="Return to Member Dashboard">
+                    ← Member View
+                </a>
+            </div>
+        </div>
+
+        <!-- Metrics Overview Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mt-6 pt-6 border-t border-purple-900/30 text-xs font-mono">
+            <a href="?tab=projects" class="p-2.5 rounded-lg bg-white/[0.02] border border-purple-900/25 hover:border-purple-400/50 transition-colors">
+                <div class="text-slate-400 text-[10px]">PROJECTS</div>
+                <div class="text-white text-lg font-bold">{{ counts.projects }}</div>
+            </a>
+            <a href="?tab=ideas" class="p-2.5 rounded-lg bg-white/[0.02] border border-purple-900/25 hover:border-purple-400/50 transition-colors">
+                <div class="text-slate-400 text-[10px]">IDEAS</div>
+                <div class="text-white text-lg font-bold">{{ counts.ideas }}</div>
+            </a>
+            <a href="?tab=competitions" class="p-2.5 rounded-lg bg-white/[0.02] border border-purple-900/25 hover:border-purple-400/50 transition-colors">
+                <div class="text-slate-400 text-[10px]">COMPETITIONS</div>
+                <div class="text-purple-300 text-lg font-bold">{{ counts.competitions }}</div>
+            </a>
+            <a href="?tab=events" class="p-2.5 rounded-lg bg-white/[0.02] border border-purple-900/25 hover:border-purple-400/50 transition-colors">
+                <div class="text-slate-400 text-[10px]">EVENTS</div>
+                <div class="text-white text-lg font-bold">{{ counts.events }}</div>
+            </a>
+            <a href="?tab=applications" class="p-2.5 rounded-lg bg-white/[0.02] border border-purple-900/25 hover:border-purple-400/50 transition-colors">
+                <div class="text-slate-400 text-[10px]">APPLICATIONS</div>
+                <div class="text-amber-400 text-lg font-bold">{{ counts.applications_new }} <span class="text-[10px] text-slate-400 font-normal">new</span></div>
+            </a>
+            <a href="?tab=registrations" class="p-2.5 rounded-lg bg-white/[0.02] border border-purple-900/25 hover:border-purple-400/50 transition-colors">
+                <div class="text-slate-400 text-[10px]">RSVPS</div>
+                <div class="text-white text-lg font-bold">{{ counts.registrations }}</div>
+            </a>
+            <a href="?tab=pitches" class="p-2.5 rounded-lg bg-white/[0.02] border border-purple-900/25 hover:border-purple-400/50 transition-colors">
+                <div class="text-slate-400 text-[10px]">PITCHES</div>
+                <div class="text-cyan-400 text-lg font-bold">{{ counts.pitches_new }} <span class="text-[10px] text-slate-400 font-normal">new</span></div>
+            </a>
+            <a href="?tab=interviews" class="p-2.5 rounded-lg bg-white/[0.02] border border-purple-900/25 hover:border-purple-400/50 transition-colors">
+                <div class="text-slate-400 text-[10px]">SLOTS</div>
+                <div class="text-emerald-400 text-lg font-bold">{{ counts.interviews_open }} <span class="text-[10px] text-slate-400 font-normal">open</span></div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Alert Messages Display -->
+
+
+    <!-- Tab Bar -->
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-3 mb-8 border-b border-purple-900/30 scrollbar-none">
+        <a href="?tab=projects" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'projects' or active_tab == 'overview' %}active{% endif %}">
+            🚀 Projects ({{ counts.projects }})
+        </a>
+        <a href="?tab=ideas" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'ideas' %}active{% endif %}">
+            💡 Ideas & Roadmap ({{ counts.ideas }})
+        </a>
+        <a href="?tab=competitions" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'competitions' %}active{% endif %}">
+            ⚔️ Competitions ({{ counts.competitions }})
+        </a>
+        <a href="?tab=events" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'events' %}active{% endif %}">
+            📅 Events ({{ counts.events }})
+        </a>
+        <a href="?tab=registrations" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'registrations' %}active{% endif %}">
+            🎟️ Registrations ({{ counts.registrations }})
+        </a>
+        <a href="?tab=applications" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'applications' %}active{% endif %}">
+            📋 Applications ({% if counts.applications_new %}<span class="text-amber-400">{{ counts.applications_new }} New</span>{% else %}{{ counts.applications_total }}{% endif %})
+        </a>
+        <a href="?tab=interviews" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'interviews' %}active{% endif %}">
+            🕒 Interview Slots
+        </a>
+        <a href="?tab=pitches" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'pitches' %}active{% endif %}">
+            📬 Pitches ({% if counts.pitches_new %}<span class="text-cyan-400">{{ counts.pitches_new }}</span>{% else %}0{% endif %})
+        </a>
+        <a href="?tab=skills" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'skills' %}active{% endif %}">
+            ⚡ Skill Tracks
+        </a>
+        <a href="?tab=team" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'team' %}active{% endif %}">
+            👥 Team Members ({{ counts.team_members }})
+        </a>
+        <a href="?tab=site_config" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'site_config' %}active{% endif %}">
+            ⚙️ Site Config & Stats
+        </a>
+        <a href="?tab=logs" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'logs' %}active{% endif %}">
+            📜 Audit Logs
+        </a>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- 1. TAB: PROJECTS -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'projects' or active_tab == 'overview' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>🚀</span> Projects Management
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Create, update, and showcase projects created by Omnimatrix teams.</p>
+            </div>
+            <button onclick="openModal('modal-add-project')" class="pill-btn-glow !text-xs !py-2 !px-4 shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+                + Add New Project
+            </button>
+        </div>
+
+        <div class="cyber-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Project</th>
+                            <th class="p-3.5">Category</th>
+                            <th class="p-3.5">Status</th>
+                            <th class="p-3.5">Featured</th>
+                            <th class="p-3.5">Technologies</th>
+                            <th class="p-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for proj in projects %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5">
+                                <div class="font-bold text-white text-sm">{{ proj.name }}</div>
+                                <div class="text-[11px] text-slate-400 truncate max-w-xs font-light">{{ proj.short_description }}</div>
+                            </td>
+                            <td class="p-3.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-purple-950/60 border border-purple-500/30 text-purple-300">
+                                    {{ proj.category.name|default:"General" }}
+                                </span>
+                            </td>
+                            <td class="p-3.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] border {% if proj.status == 'completed' %}border-emerald-500/40 text-emerald-300 bg-emerald-950/30{% elif proj.status == 'in_progress' %}border-purple-400/40 text-purple-300 bg-purple-950/30{% else %}border-slate-500/40 text-slate-300 bg-slate-900/30{% endif %}">
+                                    {{ proj.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="p-3.5">
+                                <form method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_project_featured">
+                                    <input type="hidden" name="project_id" value="{{ proj.id }}">
+                                    <input type="hidden" name="active_tab" value="projects">
+                                    <button type="submit" class="text-base hover:scale-110 transition-transform" title="Toggle featured flag">
+                                        {% if proj.featured %}⭐ <span class="text-[10px] text-amber-400">Featured</span>{% else %}☆ <span class="text-[10px] text-slate-500">Normal</span>{% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="flex flex-wrap gap-1 max-w-xs">
+                                    {% for t in proj.technologies.all|slice:":3" %}
+                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-950/50 border border-purple-900/40 text-slate-300">{{ t.name }}</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td class="p-3.5 text-right space-x-2">
+                                <a href="/projects/{{ proj.slug }}/" target="_blank" class="text-purple-400 hover:text-white" title="View live page">↗</a>
+                                <button onclick="openEditProjectModal('{{ proj.id }}', '{{ proj.name|escapejs }}', '{{ proj.category.id|default:'' }}', '{{ proj.status }}', '{{ proj.short_description|escapejs }}', '{{ proj.full_description|escapejs }}', '{{ proj.problem_solved|escapejs }}', '{{ proj.team_members|escapejs }}', '{{ proj.github_link }}', '{{ proj.demo_link }}', '{{ proj.paper_link }}', '{{ proj.featured }}', '{{ proj.division|escapejs }}')" class="text-cyan-400 hover:underline">Edit</button>
+                                <form method="POST" class="inline" onsubmit="return confirm('Delete project {{ proj.name }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_project">
+                                    <input type="hidden" name="project_id" value="{{ proj.id }}">
+                                    <input type="hidden" name="active_tab" value="projects">
+                                    <button type="submit" class="text-red-400 hover:underline">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="p-8 text-center text-slate-400 font-mono">No projects found. Click "+ Add New Project" to create one.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 2. TAB: IDEAS & ROADMAP -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'ideas' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>💡</span> Ideas & Future Roadmap
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Manage research directions and advance concepts through development stages.</p>
+            </div>
+            <button onclick="openModal('modal-add-idea')" class="pill-btn-glow !text-xs !py-2 !px-4">
+                + Add Roadmap Concept
+            </button>
+        </div>
+
+        <div class="cyber-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Concept</th>
+                            <th class="p-3.5">Type</th>
+                            <th class="p-3.5">Stage</th>
+                            <th class="p-3.5">Division</th>
+                            <th class="p-3.5 text-right">Advance / Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for idea in ideas %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5">
+                                <div class="font-bold text-white text-sm">{{ idea.title }}</div>
+                                <div class="text-[11px] text-slate-400 truncate max-w-sm font-light">{{ idea.short_description }}</div>
+                            </td>
+                            <td class="p-3.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-purple-950/60 border border-purple-500/30 text-purple-300">
+                                    {{ idea.idea_type.name|default:"General" }}
+                                </span>
+                            </td>
+                            <td class="p-3.5">
+                                <form method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_idea_stage">
+                                    <input type="hidden" name="idea_id" value="{{ idea.id }}">
+                                    <input type="hidden" name="active_tab" value="ideas">
+                                    <select name="stage" onchange="this.form.submit()" class="cyber-input !py-1 !text-[11px]">
+                                        <option value="idea" {% if idea.stage == 'idea' %}selected{% endif %}>Idea</option>
+                                        <option value="research" {% if idea.stage == 'research' %}selected{% endif %}>Research</option>
+                                        <option value="prototype" {% if idea.stage == 'prototype' %}selected{% endif %}>Prototype</option>
+                                        <option value="development" {% if idea.stage == 'development' %}selected{% endif %}>Development</option>
+                                        <option value="completed" {% if idea.stage == 'completed' %}selected{% endif %}>Completed</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td class="p-3.5 text-slate-400">{{ idea.division|default:"All Divisions" }}</td>
+                            <td class="p-3.5 text-right space-x-2">
+                                <button onclick="openIdeaUpdateModal('{{ idea.id }}', '{{ idea.title|escapejs }}')" class="text-amber-400 hover:underline">+ Post Update</button>
+                                <a href="/ideas/{{ idea.slug }}/" target="_blank" class="text-purple-400 hover:text-white">↗</a>
+                                <form method="POST" class="inline" onsubmit="return confirm('Delete idea {{ idea.title }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_idea">
+                                    <input type="hidden" name="idea_id" value="{{ idea.id }}">
+                                    <input type="hidden" name="active_tab" value="ideas">
+                                    <button type="submit" class="text-red-400 hover:underline">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="p-8 text-center text-slate-400 font-mono">No roadmap ideas found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 3. TAB: COMPETITIONS -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'competitions' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>⚔️</span> Competitions & Tournaments
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Manage club tournament squads, "Sorting Systems" campaigns, and member rosters.</p>
+            </div>
+            <button onclick="openModal('modal-add-competition')" class="pill-btn-glow !text-xs !py-2 !px-4">
+                + Add Competition
+            </button>
+        </div>
+
+        <div class="cyber-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Tournament</th>
+                            <th class="p-3.5">Theme / Level</th>
+                            <th class="p-3.5">Track / Window</th>
+                            <th class="p-3.5">Deadline</th>
+                            <th class="p-3.5">Lead & Squad Roster</th>
+                            <th class="p-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for comp in competitions %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5">
+                                <div class="font-bold text-white text-sm">{{ comp.title }}</div>
+                                <span class="text-[10px] font-mono text-purple-400">{{ comp.get_status_display }}</span>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="text-white font-medium">{{ comp.theme }}</div>
+                                <span class="px-2 py-0.5 rounded text-[9px] uppercase border {% if comp.level == 'international' %}border-amber-500/40 text-amber-300 bg-amber-950/30{% else %}border-purple-500/40 text-purple-300 bg-purple-950/30{% endif %}">
+                                    {{ comp.get_level_display }}
+                                </span>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="text-white">{{ comp.track.name|default:"General" }}</div>
+                                <div class="text-[10px] text-slate-400">{{ comp.month_window|default:"TBD" }}</div>
+                            </td>
+                            <td class="p-3.5">
+                                {% if comp.deadline %}
+                                <div class="{% if comp.is_deadline_within_7_days %}text-amber-400 font-bold{% else %}text-slate-300{% endif %}">
+                                    {{ comp.deadline|date:"M d, Y H:i" }}
+                                </div>
+                                {% if comp.is_deadline_within_7_days %}
+                                <span class="text-[9px] text-amber-400 animate-pulse">⚠️ &lt; 7 Days</span>
+                                {% endif %}
+                                {% else %}
+                                <span class="text-slate-500">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-3.5">
+                                <div class="text-white font-medium">Lead: {{ comp.team_lead.name|default:"Unassigned" }}</div>
+                                <div class="text-[10px] text-slate-400 flex flex-wrap gap-1 mt-1">
+                                    {% for r in comp.team_roster.all %}
+                                    <span class="px-1.5 py-0.5 rounded bg-purple-950/60 border border-purple-900/40 text-purple-300">
+                                        {{ r.member.name }} ({{ r.role }})
+                                        <form method="POST" class="inline" onsubmit="return confirm('Remove {{ r.member.name }}?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="remove_competition_member">
+                                            <input type="hidden" name="roster_id" value="{{ r.id }}">
+                                            <input type="hidden" name="active_tab" value="competitions">
+                                            <button type="submit" class="text-red-400 ml-1 hover:text-white">✕</button>
+                                        </form>
+                                    </span>
+                                    {% empty %}
+                                    <span class="text-slate-500">No squad members assigned</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td class="p-3.5 text-right space-x-2">
+                                <button onclick="openAddRosterModal('{{ comp.id }}', '{{ comp.title|escapejs }}')" class="text-emerald-400 hover:underline">+ Squad Member</button>
+                                <a href="/events/competitions/{{ comp.slug }}/" target="_blank" class="text-purple-400 hover:text-white">↗</a>
+                                <form method="POST" class="inline" onsubmit="return confirm('Delete competition {{ comp.title }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_competition">
+                                    <input type="hidden" name="competition_id" value="{{ comp.id }}">
+                                    <input type="hidden" name="active_tab" value="competitions">
+                                    <button type="submit" class="text-red-400 hover:underline">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="p-8 text-center text-slate-400 font-mono">No competitions registered.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 4. TAB: EVENTS & OPERATIONS -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'events' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>📅</span> Events, Hackathons & Operations
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Manage club campaigns, workshops, attendance capacity, and live registration.</p>
+            </div>
+            <button onclick="openModal('modal-add-event')" class="pill-btn-glow !text-xs !py-2 !px-4">
+                + Add New Event
+            </button>
+        </div>
+
+        <div class="cyber-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Event Name</th>
+                            <th class="p-3.5">Date & Location</th>
+                            <th class="p-3.5">Capacity / RSVPs</th>
+                            <th class="p-3.5">On-Site Registration</th>
+                            <th class="p-3.5">Status</th>
+                            <th class="p-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for evt in events %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5">
+                                <div class="font-bold text-white text-sm">{{ evt.name }}</div>
+                                <span class="text-[10px] text-purple-400">{{ evt.event_type.name|default:"General" }}</span>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="text-white">{{ evt.date|date:"M d, Y" }}</div>
+                                <div class="text-[10px] text-slate-400">{{ evt.location }}</div>
+                            </td>
+                            <td class="p-3.5">
+                                {% if evt.max_capacity > 0 %}
+                                <div class="text-white font-medium">{{ evt.confirmed_registrations_count }} / {{ evt.max_capacity }}</div>
+                                {% if evt.is_full %}
+                                <span class="text-[9px] text-amber-400">Waitlist: {{ evt.waitlisted_registrations_count }}</span>
+                                {% else %}
+                                <span class="text-[9px] text-emerald-400">{{ evt.spots_remaining }} spots left</span>
+                                {% endif %}
+                                {% else %}
+                                <span class="text-slate-400">Unlimited ({{ evt.registrations.count }} RSVPs)</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-3.5">
+                                <form method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_event_registration">
+                                    <input type="hidden" name="event_id" value="{{ evt.id }}">
+                                    <input type="hidden" name="active_tab" value="events">
+                                    <button type="submit" class="px-2.5 py-1 rounded-full text-[10px] font-mono border transition-all {% if evt.registration_open %}bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60{% else %}bg-slate-900/40 border-slate-700 text-slate-400 hover:bg-slate-800{% endif %}">
+                                        {% if evt.registration_open %}● Open (Click to Close){% else %}○ Closed (Click to Open){% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                            <td class="p-3.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] border border-purple-500/30 bg-purple-950/40 text-purple-300">
+                                    {{ evt.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="p-3.5 text-right space-x-2">
+                                <a href="?tab=registrations&event_filter={{ evt.id }}" class="text-cyan-400 hover:underline">View RSVPs</a>
+                                <a href="/events/{{ evt.slug }}/" target="_blank" class="text-purple-400 hover:text-white">↗</a>
+                                <form method="POST" class="inline" onsubmit="return confirm('Delete event {{ evt.name }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_event">
+                                    <input type="hidden" name="event_id" value="{{ evt.id }}">
+                                    <input type="hidden" name="active_tab" value="events">
+                                    <button type="submit" class="text-red-400 hover:underline">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="p-8 text-center text-slate-400 font-mono">No events scheduled.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 5. TAB: REGISTRATIONS & RSVPS -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'registrations' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>🎟️</span> Event Registrations & RSVPs
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Manage confirmed attendees, waitlists, and export attendee rosters.</p>
+            </div>
+            <a href="?export=registrations{% if selected_event_id %}&event_id={{ selected_event_id }}{% endif %}" class="pill-btn-subtle !text-xs !py-2 !px-4">
+                📥 Export CSV
+            </a>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="flex flex-wrap items-center gap-3 bg-purple-950/30 p-3 rounded-xl border border-purple-900/30 text-xs font-mono">
+            <span class="text-slate-400">Filter Event:</span>
+            <a href="?tab=registrations" class="px-2.5 py-1 rounded-md {% if not selected_event_id %}bg-purple-900/60 text-white font-bold border border-purple-500/40{% else %}text-slate-400 hover:text-white{% endif %}">All Events</a>
+            {% for evt in events %}
+            <a href="?tab=registrations&event_filter={{ evt.id }}" class="px-2.5 py-1 rounded-md {% if selected_event_id == evt.id|stringformat:'i' %}bg-purple-900/60 text-white font-bold border border-purple-500/40{% else %}text-slate-400 hover:text-white{% endif %}">
+                {{ evt.name }}
+            </a>
+            {% endfor %}
+        </div>
+
+        <div class="cyber-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Attendee</th>
+                            <th class="p-3.5">Event</th>
+                            <th class="p-3.5">College / Year / Branch</th>
+                            <th class="p-3.5">Contact</th>
+                            <th class="p-3.5">Status</th>
+                            <th class="p-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for reg in registrations %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5">
+                                <div class="font-bold text-white">{{ reg.name }}</div>
+                                <div class="text-[11px] text-slate-400">{{ reg.email }}</div>
+                            </td>
+                            <td class="p-3.5 text-purple-300">{{ reg.event.name }}</td>
+                            <td class="p-3.5">
+                                <div>{{ reg.college|default:"Campus" }}</div>
+                                <div class="text-[10px] text-slate-400">{{ reg.get_year_display }} • {{ reg.branch }}</div>
+                            </td>
+                            <td class="p-3.5 text-slate-400">{{ reg.phone|default:"—" }}</td>
+                            <td class="p-3.5">
+                                <form method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_registration_status">
+                                    <input type="hidden" name="registration_id" value="{{ reg.id }}">
+                                    <input type="hidden" name="active_tab" value="registrations">
+                                    <select name="status" onchange="this.form.submit()" class="cyber-input !py-1 !text-[11px]">
+                                        <option value="confirmed" {% if reg.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                                        <option value="waitlisted" {% if reg.status == 'waitlisted' %}selected{% endif %}>Waitlisted</option>
+                                        <option value="cancelled" {% if reg.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                                        <option value="attended" {% if reg.status == 'attended' %}selected{% endif %}>Attended</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td class="p-3.5 text-right">
+                                <form method="POST" class="inline" onsubmit="return confirm('Remove registration for {{ reg.name }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_registration">
+                                    <input type="hidden" name="registration_id" value="{{ reg.id }}">
+                                    <input type="hidden" name="active_tab" value="registrations">
+                                    <button type="submit" class="text-red-400 hover:underline">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="p-8 text-center text-slate-400 font-mono">No registrations matching criteria.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 6. TAB: APPLICATIONS (JOIN THE MATRIX) -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'applications' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>📋</span> Join the Matrix Applications
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Evaluate applicant motivations, comfort levels, schedule interviews, and trigger emails.</p>
+            </div>
+            <a href="?export=applications" class="pill-btn-subtle !text-xs !py-2 !px-4">
+                📥 Export Applications CSV
+            </a>
+        </div>
+
+        <!-- Filter bar & Bulk Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-purple-950/30 p-3 rounded-xl border border-purple-900/30 text-xs font-mono">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-slate-400">Filter Status:</span>
+                <a href="?tab=applications" class="px-2.5 py-1 rounded-md {% if not app_status_filter %}bg-purple-900/60 text-white font-bold border border-purple-500/40{% else %}text-slate-400 hover:text-white{% endif %}">All</a>
+                <a href="?tab=applications&app_status=new" class="px-2.5 py-1 rounded-md {% if app_status_filter == 'new' %}bg-purple-900/60 text-white font-bold border border-purple-500/40{% else %}text-slate-400 hover:text-white{% endif %}">New ({{ counts.applications_new }})</a>
+                <a href="?tab=applications&app_status=shortlisted" class="px-2.5 py-1 rounded-md {% if app_status_filter == 'shortlisted' %}bg-purple-900/60 text-white font-bold border border-purple-500/40{% else %}text-slate-400 hover:text-white{% endif %}">Shortlisted</a>
+                <a href="?tab=applications&app_status=accepted" class="px-2.5 py-1 rounded-md {% if app_status_filter == 'accepted' %}bg-purple-900/60 text-white font-bold border border-purple-500/40{% else %}text-slate-400 hover:text-white{% endif %}">Accepted</a>
+                <a href="?tab=applications&app_status=rejected" class="px-2.5 py-1 rounded-md {% if app_status_filter == 'rejected' %}bg-purple-900/60 text-white font-bold border border-purple-500/40{% else %}text-slate-400 hover:text-white{% endif %}">Rejected</a>
+            </div>
+
+            <!-- Bulk actions toolbar -->
+            <div class="flex items-center gap-2">
+                <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer mr-1">
+                    <input type="checkbox" id="bulk-suppress-email" class="rounded border-purple-500/40 bg-black/40 text-purple-600 focus:ring-0">
+                    <span>Suppress Email</span>
+                </label>
+                <button type="button" onclick="submitBulkAction('bulk_accept_applications')" class="px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-500/40 text-[11px] text-emerald-300 hover:bg-emerald-900/60">
+                    ✓ Accept Selected
+                </button>
+                <button type="button" onclick="submitBulkAction('bulk_reject_applications')" class="px-2.5 py-1 rounded bg-red-950/60 border border-red-500/40 text-[11px] text-red-300 hover:bg-red-900/60">
+                    ✕ Reject Selected
+                </button>
+            </div>
+        </div>
+
+        <form id="bulk-app-form" method="POST" action="{% url 'accounts:admin_portal' %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" id="bulk-action-name" value="">
+            <input type="hidden" name="active_tab" value="applications">
+            <input type="hidden" name="send_email" id="bulk-send-email" value="true">
+
+            <div class="cyber-card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs font-mono">
+                        <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                            <tr>
+                                <th class="p-3.5 w-8">
+                                    <input type="checkbox" onclick="toggleAllAppCheckboxes(this)" class="rounded border-purple-500/40 bg-black/40 text-purple-600 focus:ring-0">
+                                </th>
+                                <th class="p-3.5">Applicant & Email History</th>
+                                <th class="p-3.5">Year & Branch</th>
+                                <th class="p-3.5">Status & Assignment</th>
+                                <th class="p-3.5">Interview Booking URL</th>
+                                <th class="p-3.5">Submitted</th>
+                                <th class="p-3.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                            {% for item in applications %}
+                            {% with a=item.obj %}
+                            <tr class="hover:bg-white/[0.02] transition-colors">
+                                <td class="p-3.5">
+                                    <input type="checkbox" name="selected_applications" value="{{ a.id }}" class="app-row-checkbox rounded border-purple-500/40 bg-black/40 text-purple-600 focus:ring-0">
+                                </td>
+                                <td class="p-3.5">
+                                    <div class="font-bold text-white text-sm">{{ a.name }}</div>
+                                    <div class="text-[11px] text-purple-300">{{ a.email|default:"(No email on file)" }}</div>
+                                    <div class="text-[10px] text-slate-400 mt-0.5">
+                                        📧 Emails: {{ item.email_count }}{% if item.last_email %} • Last: {{ item.last_email.get_status_display }} ({{ item.last_email.created_at|timesince }} ago){% endif %}
+                                    </div>
+                                </td>
+                                <td class="p-3.5">
+                                    <div class="text-white">{{ a.get_year_display }}</div>
+                                    <div class="text-[10px] text-slate-400">{{ a.get_branch_display }}</div>
+                                </td>
+                                <td class="p-3.5">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <select onchange="handleSingleStatusChange('{{ a.id }}', '{{ a.name|escapejs }}', '{{ a.email|escapejs }}', this.value)" class="cyber-input !py-1 !text-[11px] {% if a.status == 'new' %}!border-amber-500/50 text-amber-300{% elif a.status == 'accepted' %}!border-emerald-500/50 text-emerald-300{% elif a.status == 'rejected' %}!border-red-500/50 text-red-300{% endif %}">
+                                            <option value="new" {% if a.status == 'new' %}selected{% endif %}>New</option>
+                                            <option value="reviewed" {% if a.status == 'reviewed' %}selected{% endif %}>Reviewed</option>
+                                            <option value="shortlisted" {% if a.status == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+                                            <option value="accepted" {% if a.status == 'accepted' %}selected{% endif %}>Accepted</option>
+                                            <option value="rejected" {% if a.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                                        </select>
+                                        {% if a.status == 'shortlisted' %}
+                                        <button type="button" onclick="submitResendInvite('{{ a.id }}', '{{ a.name|escapejs }}')" class="p-1 rounded bg-amber-900/40 border border-amber-500/40 text-[10px] text-amber-200 hover:text-white" title="Resend Interview Invite">
+                                            🔄 Resend
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                    {% if a.assigned_division %}
+                                    <div class="text-[10px] text-emerald-400 font-bold mt-1">
+                                        Div: {{ a.assigned_division.name }}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="p-3.5">
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="text" readonly value="{{ item.interview_url }}" id="url-{{ a.id }}" class="cyber-input !text-[10px] !py-1 w-40 bg-black/40 text-slate-400 truncate">
+                                        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('url-{{ a.id }}').value); alert('Signed 7-day interview link copied to clipboard!');" class="p-1 rounded bg-purple-900/60 border border-purple-500/40 text-[10px] text-purple-200 hover:text-white" title="Copy Candidate Booking Link">
+                                            Copy
+                                        </button>
+                                    </div>
+                                </td>
+                                <td class="p-3.5 text-slate-400 text-[10px]">{{ a.submitted_at|date:"M d, H:i" }}</td>
+                                <td class="p-3.5 text-right">
+                                    <button type="button" onclick="openApplicantDetailModal('{{ a.id }}', '{{ a.name|escapejs }}', '{{ a.email|escapejs }}', '{{ a.get_year_display }}', '{{ a.get_branch_display }}', '{{ a.why_join|escapejs }}', '{{ a.skills|escapejs }}', '{{ a.skill_levels|escapejs }}', '{{ a.notes|escapejs }}', '{{ a.status }}', '{{ a.assigned_division.id|default:'' }}')" class="btn-pill-primary !text-[11px] !py-1 !px-3">
+                                        Inspect & Review
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                            {% empty %}
+                            <tr><td colspan="7" class="p-8 text-center text-slate-400 font-mono">No applications matching this filter.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 7. TAB: INTERVIEW SLOTS -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'interviews' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>🕒</span> Interview Slots & Calendar Scheduling
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Open candidate interview slots for recruitment discussions.</p>
+            </div>
+            <button onclick="openModal('modal-add-interview-slot')" class="pill-btn-glow !text-xs !py-2 !px-4">
+                + Add Interview Slot
+            </button>
+        </div>
+
+        <div class="cyber-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Reviewer</th>
+                            <th class="p-3.5">Time Window</th>
+                            <th class="p-3.5">Location / Meeting Link</th>
+                            <th class="p-3.5">Booking Status</th>
+                            <th class="p-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for slot in interview_slots %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5 font-bold text-white">{{ slot.reviewer.user.get_full_name|default:slot.reviewer.user.username }}</td>
+                            <td class="p-3.5">
+                                <div class="text-purple-300 font-medium">{{ slot.start_time|date:"M d, Y" }}</div>
+                                <div class="text-[10px] text-slate-400">{{ slot.start_time|date:"H:i" }} – {{ slot.end_time|date:"H:i" }}</div>
+                            </td>
+                            <td class="p-3.5 text-slate-300 truncate max-w-xs">{{ slot.location_or_link }}</td>
+                            <td class="p-3.5">
+                                {% if slot.is_booked and slot.application %}
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-amber-950/40 border border-amber-500/40 text-amber-300 font-bold">
+                                    Booked by {{ slot.application.name }}
+                                </span>
+                                {% else %}
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-emerald-950/40 border border-emerald-500/40 text-emerald-300">
+                                    Available
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="p-3.5 text-right space-x-2">
+                                {% if slot.is_booked %}
+                                <form method="POST" class="inline" onsubmit="return confirm('Unbook this slot?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="unbook_interview_slot">
+                                    <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                                    <input type="hidden" name="active_tab" value="interviews">
+                                    <button type="submit" class="text-amber-400 hover:underline">Unbook</button>
+                                </form>
+                                {% endif %}
+                                <form method="POST" class="inline" onsubmit="return confirm('Delete this interview slot?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_interview_slot">
+                                    <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                                    <input type="hidden" name="active_tab" value="interviews">
+                                    <button type="submit" class="text-red-400 hover:underline">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="p-8 text-center text-slate-400 font-mono">No interview slots created.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 8. TAB: IDEA PITCHES -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'pitches' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>📬</span> Public Idea Submissions
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Review concepts submitted by external visitors and convert viable ideas to public Roadmap entries.</p>
+            </div>
+            <a href="?export=pitches" class="pill-btn-subtle !text-xs !py-2 !px-4">
+                📥 Export Pitches CSV
+            </a>
+        </div>
+
+        <div class="cyber-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Submitter</th>
+                            <th class="p-3.5">Concept Pitch</th>
+                            <th class="p-3.5">Track</th>
+                            <th class="p-3.5">Status</th>
+                            <th class="p-3.5 text-right">Convert / Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for pitch in pitches %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5">
+                                <div class="font-bold text-white">{{ pitch.name }}</div>
+                                <div class="text-[10px] text-slate-400">{{ pitch.email }}</div>
+                                <div class="text-[9px] text-slate-500">{{ pitch.get_year_display }} • {{ pitch.branch }}</div>
+                            </td>
+                            <td class="p-3.5">
+                                <div class="font-bold text-purple-200 text-sm">{{ pitch.title }}</div>
+                                <p class="text-[11px] text-slate-300 font-light mt-1 line-clamp-2">{{ pitch.description }}</p>
+                            </td>
+                            <td class="p-3.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-purple-950/60 border border-purple-500/30 text-purple-300">
+                                    {{ pitch.get_track_display }}
+                                </span>
+                            </td>
+                            <td class="p-3.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] border {% if pitch.status == 'accepted' %}border-emerald-500/40 text-emerald-300 bg-emerald-950/30{% elif pitch.status == 'new' %}border-amber-400/40 text-amber-300 bg-amber-950/30{% else %}border-slate-500/40 text-slate-300 bg-slate-900/30{% endif %}">
+                                    {{ pitch.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="p-3.5 text-right space-x-2">
+                                {% if not pitch.converted_idea %}
+                                <form method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="convert_pitch">
+                                    <input type="hidden" name="submission_id" value="{{ pitch.id }}">
+                                    <input type="hidden" name="active_tab" value="pitches">
+                                    <button type="submit" class="btn-pill-primary !text-[11px] !py-1 !px-3 shadow-[0_0_12px_rgba(168,85,247,0.3)]">
+                                        ⚡ Convert to Public Idea
+                                    </button>
+                                </form>
+                                {% else %}
+                                <a href="/ideas/{{ pitch.converted_idea.slug }}/" target="_blank" class="text-emerald-400 text-[11px] hover:underline">
+                                    ✓ Converted (View Idea ↗)
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="p-8 text-center text-slate-400 font-mono">No student pitches submitted yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 9. TAB: SKILL TRACKS & CURRICULUM -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'skills' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>⚡</span> Learn & Build: Skill Tracks Matrix
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Configure engineering skill matrices, 3-tier levels, topics, and curated documentation links.</p>
+            </div>
+            <button onclick="openModal('modal-add-skill-track')" class="pill-btn-glow !text-xs !py-2 !px-4">
+                + Add Skill Track
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {% for track in skill_tracks %}
+            <div class="cyber-card p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-3xl">{{ track.icon }}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950 border border-purple-500/30 text-purple-300">Order: {{ track.order }}</span>
+                            <form method="POST" class="inline" onsubmit="return confirm('Delete track {{ track.name }}?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_skill_track">
+                                <input type="hidden" name="track_id" value="{{ track.id }}">
+                                <input type="hidden" name="active_tab" value="skills">
+                                <button type="submit" class="text-red-400 hover:text-white text-xs">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                    <h3 class="font-cinzel text-xl font-bold text-white mb-2">{{ track.name }}</h3>
+                    <p class="text-xs text-slate-400 font-light mb-4">{{ track.description }}</p>
+
+                    <div class="space-y-3 pt-3 border-t border-purple-900/30">
+                        {% for lvl in track.levels.all %}
+                        <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-900/40 text-xs">
+                            <div class="flex items-center justify-between mb-1.5 font-mono">
+                                <span class="font-bold text-purple-300 uppercase text-[11px]">{{ lvl.get_level_display }}: {{ lvl.title }}</span>
+                                <button onclick="openEditSkillLevelModal('{{ lvl.id }}', '{{ lvl.title|escapejs }}', '{{ lvl.description|escapejs }}', '{{ lvl.topics|escapejs }}', '{{ lvl.resource_links|escapejs }}')" class="text-cyan-400 hover:underline text-[10px]">Edit</button>
+                            </div>
+                            <p class="text-slate-400 text-[11px] font-light mb-1">{{ lvl.description }}</p>
+                            <div class="text-[10px] text-slate-300 font-mono"><strong>Topics:</strong> {{ lvl.topics }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 10. TAB: TEAM MEMBERS -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'team' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>👥</span> Team Members & Role Access Control
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Manage club leads, core members, division associations, credentials, and site management permissions.</p>
+            </div>
+            <button onclick="openModal('modal-add-team-member')" class="pill-btn-glow !text-xs !py-2 !px-4">
+                + Add Team Member
+            </button>
+        </div>
+
+        <div class="cyber-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Member</th>
+                            <th class="p-3.5">Club Role</th>
+                            <th class="p-3.5">Division</th>
+                            <th class="p-3.5">Site Access & Role</th>
+                            <th class="p-3.5">Year Joined</th>
+                            <th class="p-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for member in team_members %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5 flex items-center gap-3">
+                                {% if member.photo %}
+                                <img src="{{ member.photo.url }}" class="w-9 h-9 rounded-full object-cover border border-purple-500/40">
+                                {% else %}
+                                <div class="w-9 h-9 rounded-full bg-purple-950 border border-purple-500/40 text-purple-300 flex items-center justify-center font-bold">
+                                    {{ member.name|slice:":1" }}
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div class="font-bold text-white text-sm">{{ member.name }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ member.role_title|default:"Member" }}</div>
+                                </div>
+                            </td>
+                            <td class="p-3.5">
+                                <span class="px-2 py-0.5 rounded text-[10px] uppercase border border-purple-500/30 bg-purple-950/40 text-purple-300 font-bold">
+                                    {{ member.get_role_display }}
+                                </span>
+                            </td>
+                            <td class="p-3.5 text-slate-300">{{ member.division.name|default:"General" }}</td>
+                            <td class="p-3.5">
+                                {% if member.memberprofile and member.memberprofile.is_active and member.memberprofile.user.is_active %}
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold border border-emerald-500/40 bg-emerald-950/60 text-emerald-300">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                        {{ member.memberprofile.get_role_display }}
+                                    </span>
+                                    <span class="text-[10px] text-slate-400">(@{{ member.memberprofile.user.username }})</span>
+                                </div>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] border border-stone-700/60 bg-stone-900/60 text-stone-400">
+                                    No Site Access
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="p-3.5 text-slate-400">{{ member.year_joined|default:"—" }}</td>
+                            <td class="p-3.5 text-right space-x-2">
+                                <button type="button" 
+                                    onclick="openEditMemberAccessModal('{{ member.id }}', '{{ member.name|escapejs }}', '{{ member.role|escapejs }}', '{{ member.role_title|default:''|escapejs }}', '{{ member.division.id|default:'' }}', '{{ member.memberprofile.role|default:'division_member' }}', '{% if member.memberprofile and member.memberprofile.is_active and member.memberprofile.user.is_active %}true{% else %}false{% endif %}', '{{ member.memberprofile.user.username|default:''|escapejs }}')"
+                                    class="pill-btn-subtle !text-[11px] !py-1 !px-2.5 hover:!border-emerald-500/50 hover:!text-emerald-300">
+                                    ⚙️ Access & Roles
+                                </button>
+                                <form method="POST" class="inline" onsubmit="return confirm('Remove team member {{ member.name }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_team_member">
+                                    <input type="hidden" name="member_id" value="{{ member.id }}">
+                                    <input type="hidden" name="active_tab" value="team">
+                                    <button type="submit" class="text-red-400 hover:underline text-[11px]">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="p-8 text-center text-slate-400 font-mono">No team members registered.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 11. TAB: SITE CONFIG & STATS -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'site_config' %}
+    <div class="space-y-8">
+        <div>
+            <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2 mb-1">
+                <span>⚙️</span> Global Site Configuration & Metrics
+            </h2>
+            <p class="text-xs text-slate-400 font-mono">Update branding, hero copy, contact email, and live numerical counters without touching code.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Site Config Form -->
+            <div class="lg:col-span-7 cyber-card p-6">
+                <h3 class="font-cinzel text-sm font-bold text-white tracking-wider mb-4 border-b border-purple-900/40 pb-3">
+                    BRANDING & HERO STATEMENTS
+                </h3>
+                <form method="POST" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_site_config">
+                    <input type="hidden" name="active_tab" value="site_config">
+
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1">Tagline</label>
+                        <input type="text" name="tagline" value="{{ site_config.tagline }}" class="cyber-input w-full">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1">Hero Headline</label>
+                        <input type="text" name="hero_headline" value="{{ site_config.hero_headline }}" class="cyber-input w-full">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1">Hero Subheadline</label>
+                        <textarea name="hero_subheadline" rows="2" class="cyber-input w-full resize-none">{{ site_config.hero_subheadline }}</textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1">About Club Summary</label>
+                        <textarea name="about_short" rows="3" class="cyber-input w-full resize-none">{{ site_config.about_short }}</textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-mono text-slate-400 mb-1">Official Contact Email</label>
+                            <input type="email" name="email" value="{{ site_config.email }}" class="cyber-input w-full">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-mono text-slate-400 mb-1">LinkedIn URL</label>
+                            <input type="url" name="linkedin_url" value="{{ site_config.linkedin_url }}" class="cyber-input w-full">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1">GitHub URL</label>
+                        <input type="url" name="github_url" value="{{ site_config.github_url }}" class="cyber-input w-full">
+                    </div>
+
+                    <button type="submit" class="pill-btn-glow !text-xs !py-2.5 !px-6 shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+                        Save Site Configuration
+                    </button>
+                </form>
+            </div>
+
+            <!-- Live Stats Editor -->
+            <div class="lg:col-span-5 cyber-card p-6">
+                <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-3">
+                    <h3 class="font-cinzel text-sm font-bold text-white tracking-wider">LIVE METRIC COUNTERS</h3>
+                    <button onclick="openModal('modal-add-stat')" class="text-xs font-mono text-purple-300 hover:text-white">+ Add Stat</button>
+                </div>
+
+                <div class="space-y-3">
+                    {% for stat in site_stats %}
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-purple-950/30 border border-purple-900/40 text-xs font-mono">
+                        <div>
+                            <div class="text-white font-bold">{{ stat.label }}</div>
+                            <div class="text-purple-300 text-sm font-extrabold mt-0.5">{{ stat.value }}</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-slate-500">Order: {{ stat.order }}</span>
+                            <form method="POST" class="inline" onsubmit="return confirm('Remove stat {{ stat.label }}?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_site_stat">
+                                <input type="hidden" name="stat_id" value="{{ stat.id }}">
+                                <input type="hidden" name="active_tab" value="site_config">
+                                <button type="submit" class="text-red-400 hover:underline">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- SEED DATA MANAGEMENT ZONE (POPULATE / WIPE) -->
+        <!-- ============================================================== -->
+        <div class="cyber-card p-6 sm:p-8 border border-emerald-500/30 bg-[#1e1e24] shadow-lg">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-700/60 mb-6">
+                <div>
+                    <h3 class="font-pixel text-lg text-white flex items-center gap-2">
+                        <span class="text-emerald-400">🌱</span> Sample & Seed Data Operations
+                    </h3>
+                    <p class="text-xs text-stone-400 font-mono mt-1">
+                        Instantly populate the site with rich demo content or wipe existing seed records clean.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 text-[10px] font-mono bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 rounded">
+                        Full DB Control
+                    </span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <!-- Populate Seed Data Card -->
+                <div class="p-5 rounded-xl bg-stone-900/60 border border-emerald-500/40 flex flex-col justify-between h-full space-y-4">
+                    <div>
+                        <div class="flex items-center gap-2 text-emerald-400 font-pixel text-sm mb-2">
+                            <span>✨</span> Populate / Re-Seed Everything
+                        </div>
+                        <p class="text-xs text-stone-300 font-mono leading-relaxed">
+                            Loads standard projects, roadmap ideas, upcoming competitions, workshops, albums, skill tracks with 3 proficiency tiers, applications, pitches, and <strong>all core team members & division leads</strong>.
+                        </p>
+                    </div>
+
+                    <form method="POST" onsubmit="return confirm('Populate / Refresh all sample seed data (including members, projects, roadmaps, competitions)?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="seed_all_data">
+                        <input type="hidden" name="active_tab" value="site_config">
+                        <button type="submit" class="w-full pill-btn-glow !text-xs !py-3 flex items-center justify-center gap-2 font-mono">
+                            <span>🌱</span> Add / Refresh All Seed Data
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Wipe Seed Data Card -->
+                <div class="p-5 rounded-xl bg-stone-900/60 border border-red-500/40 flex flex-col justify-between h-full space-y-4">
+                    <div>
+                        <div class="flex items-center gap-2 text-red-400 font-pixel text-sm mb-2">
+                            <span>⚠️</span> Delete All Seed Data
+                        </div>
+                        <p class="text-xs text-stone-300 font-mono leading-relaxed">
+                            Clears projects, roadmap ideas, competitions, events, applications, pitches, albums, and metrics. Check the box below if you also want to remove <strong>team members</strong>, non-superuser accounts, and divisions.
+                        </p>
+                    </div>
+
+                    <form method="POST" onsubmit="return confirm('WARNING: Are you sure you want to delete this data? This operation cannot be undone.');" class="space-y-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_seed_data">
+                        <input type="hidden" name="active_tab" value="site_config">
+
+                        <div class="flex items-center gap-2.5 p-2.5 rounded bg-black/40 border border-red-900/40 text-xs font-mono">
+                            <input type="checkbox" id="include_members_box" name="include_members" checked class="w-4 h-4 text-red-600 bg-stone-800 border-red-500 rounded focus:ring-0">
+                            <label for="include_members_box" class="text-red-200 cursor-pointer">
+                                Include Team Members & Division data
+                            </label>
+                        </div>
+
+                        <button type="submit" class="w-full pill-btn-subtle !bg-red-950/80 !border-red-600/60 hover:!bg-red-900 !text-red-200 !text-xs !py-3 flex items-center justify-center gap-2 font-mono">
+                            <span>🗑️</span> Delete All Seed Data
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- 12. TAB: AUDIT & EMAIL LOGS -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'logs' %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <!-- Activity Logs -->
+        <div class="cyber-card p-6">
+            <h3 class="font-cinzel text-sm font-bold text-white tracking-wider mb-4 border-b border-purple-900/40 pb-3 flex items-center justify-between">
+                <span>RECENT AUDIT LOGS</span>
+                <span class="text-[10px] font-mono text-purple-300">{{ activity_logs.count }} Entries</span>
+            </h3>
+            <div class="space-y-3 text-xs font-mono">
+                {% for log in activity_logs %}
+                <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-900/40">
+                    <div class="flex items-center justify-between text-slate-400 text-[10px] mb-1">
+                        <span class="text-purple-300 font-bold">{{ log.user.username|default:"System" }}</span>
+                        <span>{{ log.timestamp|date:"M d, H:i:s" }}</span>
+                    </div>
+                    <div class="text-white font-medium">[{{ log.action|upper }}] {{ log.model_name }}: {{ log.object_repr }}</div>
+                    {% if log.details %}<div class="text-[11px] text-slate-400 mt-1 font-light">{{ log.details }}</div>{% endif %}
+                </div>
+                {% empty %}
+                <div class="text-center py-8 text-slate-400">No activity logs recorded.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Email Logs -->
+        <div class="cyber-card p-6">
+            <h3 class="font-cinzel text-sm font-bold text-white tracking-wider mb-4 border-b border-purple-900/40 pb-3 flex items-center justify-between">
+                <span>OUTBOUND EMAIL LOGS</span>
+                <span class="text-[10px] font-mono text-emerald-400">Live Delivery</span>
+            </h3>
+            <div class="space-y-3 text-xs font-mono">
+                {% for email in email_logs %}
+                <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-900/40">
+                    <div class="flex items-center justify-between text-[10px] mb-1">
+                        <span class="text-white font-bold">{{ email.recipient }}</span>
+                        <span class="px-2 py-0.5 rounded {% if email.status == 'sent' %}bg-emerald-950/60 border border-emerald-500/40 text-emerald-300{% else %}bg-red-950/60 border border-red-500/40 text-red-300{% endif %}">
+                            {{ email.status|upper }}
+                        </span>
+                    </div>
+                    <div class="text-purple-200 text-xs">{{ email.subject }}</div>
+                    <div class="text-[10px] text-slate-400 mt-1 flex justify-between">
+                        <span>Type: {{ email.email_type }}</span>
+                        <span>{{ email.created_at|date:"M d, H:i" }}</span>
+                    </div>
+                    {% if email.error_message %}<div class="text-[10px] text-red-400 mt-1">{{ email.error_message }}</div>{% endif %}
+                    {% if email.status == 'failed' %}
+                    <form method="POST" class="mt-2 text-right">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="retry_failed_email">
+                        <input type="hidden" name="log_id" value="{{ email.id }}">
+                        <input type="hidden" name="active_tab" value="overview">
+                        <button type="submit" class="px-2 py-0.5 rounded bg-red-900/40 border border-red-500/40 text-[10px] text-red-200 hover:text-white" onclick="return confirm('Retry sending failed email to {{ email.recipient }}?');">
+                            🔄 Retry Sending
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="text-center py-8 text-slate-400">No email logs recorded.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- =================================================================== -->
+<!-- MODALS -->
+<!-- =================================================================== -->
+
+<!-- Modal: Add Project -->
+<div id="modal-add-project" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-5 border-b border-purple-900/40 pb-3">
+            <h3 class="font-cinzel text-lg font-bold text-white">Create New Project</h3>
+            <button onclick="closeModal('modal-add-project')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_project">
+            <input type="hidden" name="active_tab" value="projects">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Project Name *</label>
+                    <input type="text" name="name" required class="cyber-input w-full" placeholder="e.g. Autonomous Drone Swarm">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Category</label>
+                    <select name="category" class="cyber-input w-full">
+                        <option value="">-- Select Category --</option>
+                        {% for cat in project_categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Status</label>
+                    <select name="status" class="cyber-input w-full">
+                        <option value="planned">Planned</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="on_hold">On Hold</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Division</label>
+                    <input type="text" name="division" class="cyber-input w-full" placeholder="Robotics / AI-ML / Research">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Short Description *</label>
+                <input type="text" name="short_description" required class="cyber-input w-full" placeholder="Punchy one-sentence summary">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Full Description *</label>
+                <textarea name="full_description" rows="4" required class="cyber-input w-full" placeholder="Detailed architectural breakdown, motivation, and system overview..."></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Problem Solved</label>
+                <textarea name="problem_solved" rows="2" class="cyber-input w-full" placeholder="What key technical challenges does this project address?"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Technologies (comma-separated)</label>
+                    <input type="text" name="technologies" class="cyber-input w-full" placeholder="Python, ROS2, PyTorch, C++">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Team Members (comma-separated)</label>
+                    <input type="text" name="team_members" class="cyber-input w-full" placeholder="Aryan Sharma, Rohan Mehta">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-400 mb-1">GitHub Link</label>
+                    <input type="url" name="github_link" class="cyber-input w-full text-xs" placeholder="https://github.com/...">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-400 mb-1">Live Demo URL</label>
+                    <input type="url" name="demo_link" class="cyber-input w-full text-xs" placeholder="https://...">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-400 mb-1">Research Paper</label>
+                    <input type="url" name="paper_link" class="cyber-input w-full text-xs" placeholder="https://arxiv.org/...">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-2">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Cover Image</label>
+                    <input type="file" name="cover_image" class="text-xs text-slate-400">
+                </div>
+                <div class="flex items-center gap-2 pt-4">
+                    <input type="checkbox" id="add-featured" name="featured" class="w-4 h-4 text-purple-600 bg-black/40 border-purple-500/40 rounded">
+                    <label for="add-featured" class="text-xs font-mono text-slate-300">Highlight as Featured on Home</label>
+                </div>
+            </div>
+
+            <div class="pt-4 flex justify-end gap-3 border-t border-purple-900/40">
+                <button type="button" onclick="closeModal('modal-add-project')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-6">Publish Project →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Edit Project -->
+<div id="modal-edit-project" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-5 border-b border-purple-900/40 pb-3">
+            <h3 class="font-cinzel text-lg font-bold text-white">Edit Project</h3>
+            <button onclick="closeModal('modal-edit-project')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit_project">
+            <input type="hidden" name="project_id" id="edit-proj-id">
+            <input type="hidden" name="active_tab" value="projects">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Project Name *</label>
+                    <input type="text" name="name" id="edit-proj-name" required class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Category</label>
+                    <select name="category" id="edit-proj-category" class="cyber-input w-full">
+                        <option value="">-- Select Category --</option>
+                        {% for cat in project_categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Status</label>
+                    <select name="status" id="edit-proj-status" class="cyber-input w-full">
+                        <option value="planned">Planned</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="on_hold">On Hold</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Division</label>
+                    <input type="text" name="division" id="edit-proj-division" class="cyber-input w-full">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Short Description *</label>
+                <input type="text" name="short_description" id="edit-proj-short-desc" required class="cyber-input w-full">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Full Description *</label>
+                <textarea name="full_description" id="edit-proj-full-desc" rows="4" required class="cyber-input w-full"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Problem Solved</label>
+                <textarea name="problem_solved" id="edit-proj-problem" rows="2" class="cyber-input w-full"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Technologies (comma-separated)</label>
+                    <input type="text" name="technologies" id="edit-proj-technologies" class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Team Members</label>
+                    <input type="text" name="team_members" id="edit-proj-team-members" class="cyber-input w-full">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-400 mb-1">GitHub Link</label>
+                    <input type="url" name="github_link" id="edit-proj-github" class="cyber-input w-full text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-400 mb-1">Demo URL</label>
+                    <input type="url" name="demo_link" id="edit-proj-demo" class="cyber-input w-full text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono text-slate-400 mb-1">Research Paper</label>
+                    <input type="url" name="paper_link" id="edit-proj-paper" class="cyber-input w-full text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-2">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Update Cover Image</label>
+                    <input type="file" name="cover_image" class="text-xs text-slate-400">
+                </div>
+                <div class="flex items-center gap-2 pt-4">
+                    <input type="checkbox" id="edit-proj-featured" name="featured" class="w-4 h-4 text-purple-600 bg-black/40 border-purple-500/40 rounded">
+                    <label for="edit-proj-featured" class="text-xs font-mono text-slate-300">Featured</label>
+                </div>
+            </div>
+
+            <div class="pt-4 flex justify-end gap-3 border-t border-purple-900/40">
+                <button type="button" onclick="closeModal('modal-edit-project')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-6">Save Changes →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Idea -->
+<div id="modal-add-idea" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 sm:p-8 max-w-xl w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-5 border-b border-purple-900/40 pb-3">
+            <h3 class="font-cinzel text-lg font-bold text-white">Add Future Roadmap Concept</h3>
+            <button onclick="closeModal('modal-add-idea')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_idea">
+            <input type="hidden" name="active_tab" value="ideas">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Concept Title *</label>
+                <input type="text" name="title" required class="cyber-input w-full" placeholder="e.g. Swarm Robotics Mesh Protocol">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Idea Type</label>
+                    <select name="idea_type" class="cyber-input w-full">
+                        {% for it in idea_types %}
+                        <option value="{{ it.id }}">{{ it.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Initial Stage</label>
+                    <select name="stage" class="cyber-input w-full">
+                        <option value="idea">Idea</option>
+                        <option value="research">Research</option>
+                        <option value="prototype">Prototype</option>
+                        <option value="development">Development</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Short Description *</label>
+                <input type="text" name="short_description" required class="cyber-input w-full" placeholder="Brief premise">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Full Description</label>
+                <textarea name="full_description" rows="3" class="cyber-input w-full" placeholder="Concept explanation, roadmap milestones..."></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Tags</label>
+                    <input type="text" name="tags" class="cyber-input w-full" placeholder="ai, robotics, wireless">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Division</label>
+                    <input type="text" name="division" class="cyber-input w-full" placeholder="Robotics / AI-ML">
+                </div>
+            </div>
+
+            <div class="pt-4 flex justify-end gap-3 border-t border-purple-900/40">
+                <button type="button" onclick="closeModal('modal-add-idea')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-6">Add to Roadmap →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Idea Progress Update -->
+<div id="modal-idea-update" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-md w-full border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Post Progress Update</h3>
+            <button onclick="closeModal('modal-idea-update')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_idea_update">
+            <input type="hidden" name="idea_id" id="idea-update-id">
+            <input type="hidden" name="active_tab" value="ideas">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Idea</label>
+                <input type="text" id="idea-update-title-disp" readonly class="cyber-input w-full bg-black/40 text-purple-300">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Update Milestone / Title *</label>
+                <input type="text" name="update_title" required class="cyber-input w-full" placeholder="e.g. Prototype Circuit Fabricated">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Update Notes *</label>
+                <textarea name="update_text" rows="3" required class="cyber-input w-full" placeholder="Progress notes and key findings..."></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeModal('modal-idea-update')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Post Update →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Competition -->
+<div id="modal-add-competition" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 sm:p-8 max-w-xl w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-5 border-b border-purple-900/40 pb-3">
+            <h3 class="font-cinzel text-lg font-bold text-white">Create Tournament Campaign</h3>
+            <button onclick="closeModal('modal-add-competition')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_competition">
+            <input type="hidden" name="active_tab" value="competitions">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Competition Title *</label>
+                <input type="text" name="title" required class="cyber-input w-full" placeholder="e.g. National Robotics Sorting Challenge">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Theme</label>
+                    <input type="text" name="theme" value="Sorting Systems" required class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Level</label>
+                    <select name="level" class="cyber-input w-full">
+                        <option value="national">National</option>
+                        <option value="international">International</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Track / Division</label>
+                    <select name="track" class="cyber-input w-full">
+                        <option value="">-- Select Division --</option>
+                        {% for d in divisions %}
+                        <option value="{{ d.id }}">{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Month Window</label>
+                    <input type="text" name="month_window" class="cyber-input w-full" placeholder="e.g. December 2026">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Deadline Date & Time</label>
+                    <input type="datetime-local" name="deadline" class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Team Lead</label>
+                    <select name="team_lead" class="cyber-input w-full">
+                        <option value="">-- Assign Lead --</option>
+                        {% for m in team_members %}
+                        <option value="{{ m.id }}">{{ m.name }} ({{ m.role_title|default:m.get_role_display }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Short Description</label>
+                <textarea name="short_description" rows="3" class="cyber-input w-full" placeholder="Autonomous parcel sorting mechanisms, computer vision pipelines..."></textarea>
+            </div>
+
+            <div class="pt-4 flex justify-end gap-3 border-t border-purple-900/40">
+                <button type="button" onclick="closeModal('modal-add-competition')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-6">Register Competition →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Competition Roster Member -->
+<div id="modal-add-roster" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-md w-full border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Add Squad Member to Competition</h3>
+            <button onclick="closeModal('modal-add-roster')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_competition_member">
+            <input type="hidden" name="competition_id" id="roster-comp-id">
+            <input type="hidden" name="active_tab" value="competitions">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Competition</label>
+                <input type="text" id="roster-comp-title" readonly class="cyber-input w-full bg-black/40 text-purple-300">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Team Member *</label>
+                <select name="member_id" required class="cyber-input w-full">
+                    {% for m in team_members %}
+                    <option value="{{ m.id }}">{{ m.name }} ({{ m.role_title|default:m.get_role_display }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Role in Squad *</label>
+                <input type="text" name="role" required class="cyber-input w-full" placeholder="e.g. Hardware Lead, Perception Engineer">
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeModal('modal-add-roster')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Add Member →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Event -->
+<div id="modal-add-event" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 sm:p-8 max-w-xl w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-5 border-b border-purple-900/40 pb-3">
+            <h3 class="font-cinzel text-lg font-bold text-white">Create Club Event</h3>
+            <button onclick="closeModal('modal-add-event')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_event">
+            <input type="hidden" name="active_tab" value="events">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Event Name *</label>
+                <input type="text" name="name" required class="cyber-input w-full" placeholder="e.g. Autonomous Systems Hackathon">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Event Type</label>
+                    <select name="event_type" class="cyber-input w-full">
+                        {% for et in event_types %}
+                        <option value="{{ et.id }}">{{ et.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Status</label>
+                    <select name="status" class="cyber-input w-full">
+                        <option value="upcoming">Upcoming</option>
+                        <option value="ongoing">Ongoing</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Start Date *</label>
+                    <input type="date" name="date" required class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">End Date (optional)</label>
+                    <input type="date" name="end_date" class="cyber-input w-full">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Location *</label>
+                <input type="text" name="location" required class="cyber-input w-full" placeholder="Campus Auditorium / Ujjain">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Description *</label>
+                <textarea name="description" rows="3" required class="cyber-input w-full" placeholder="Event overview, agenda, criteria..."></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Max Capacity (0 = unlimited)</label>
+                    <input type="number" name="max_capacity" value="0" class="cyber-input w-full">
+                </div>
+                <div class="flex items-center gap-2 pt-6">
+                    <input type="checkbox" id="add-waitlist" name="allow_waitlist" checked class="w-4 h-4 text-purple-600 bg-black/40 border-purple-500/40 rounded">
+                    <label for="add-waitlist" class="text-xs font-mono text-slate-300">Allow Waitlist when full</label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex items-center gap-2 pt-2">
+                    <input type="checkbox" id="add-reg-open" name="registration_open" checked class="w-4 h-4 text-purple-600 bg-black/40 border-purple-500/40 rounded">
+                    <label for="add-reg-open" class="text-xs font-mono text-slate-300">Open Registration on Website</label>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">External Reg Link (Tier 2)</label>
+                    <input type="url" name="registration_link" class="cyber-input w-full text-xs" placeholder="https://...">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Cover Image</label>
+                <input type="file" name="cover_image" class="text-xs text-slate-400">
+            </div>
+
+            <div class="pt-4 flex justify-end gap-3 border-t border-purple-900/40">
+                <button type="button" onclick="closeModal('modal-add-event')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-6">Publish Event →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Interview Slot -->
+<div id="modal-add-interview-slot" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-md w-full border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Create Interview Slot</h3>
+            <button onclick="closeModal('modal-add-interview-slot')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_interview_slot">
+            <input type="hidden" name="active_tab" value="interviews">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Reviewer</label>
+                <select name="reviewer" class="cyber-input w-full">
+                    {% for r in reviewers %}
+                    <option value="{{ r.id }}">{{ r.user.get_full_name|default:r.user.username }} ({{ r.get_role_display }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Start Time *</label>
+                <input type="datetime-local" name="start_time" required class="cyber-input w-full">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">End Time *</label>
+                <input type="datetime-local" name="end_time" required class="cyber-input w-full">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Location / Google Meet Link</label>
+                <input type="text" name="location_or_link" value="Omnimatrix Lab / Google Meet" class="cyber-input w-full">
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-add-interview-slot')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Create Slot →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Skill Track -->
+<div id="modal-add-skill-track" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-md w-full border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Create Skill Track</h3>
+            <button onclick="closeModal('modal-add-skill-track')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_skill_track">
+            <input type="hidden" name="active_tab" value="skills">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Track Name *</label>
+                <input type="text" name="name" required class="cyber-input w-full" placeholder="e.g. Embedded Firmware">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Icon (Emoji)</label>
+                    <input type="text" name="icon" value="⚡" class="cyber-input w-full text-center">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Order</label>
+                    <input type="number" name="order" value="0" class="cyber-input w-full">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Description</label>
+                <textarea name="description" rows="2" class="cyber-input w-full" placeholder="Curriculum summary..."></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-add-skill-track')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Create Track →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Edit Skill Level -->
+<div id="modal-edit-skill-level" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-lg w-full border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Edit Skill Level Tier</h3>
+            <button onclick="closeModal('modal-edit-skill-level')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit_skill_level">
+            <input type="hidden" name="level_id" id="edit-level-id">
+            <input type="hidden" name="active_tab" value="skills">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Level Title *</label>
+                <input type="text" name="title" id="edit-level-title" required class="cyber-input w-full">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Description *</label>
+                <textarea name="description" id="edit-level-desc" rows="2" required class="cyber-input w-full"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Topics (comma-separated)</label>
+                <input type="text" name="topics" id="edit-level-topics" class="cyber-input w-full">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Curated Resources (One per line: Title | URL)</label>
+                <textarea name="resource_links" id="edit-level-resources" rows="3" class="cyber-input w-full font-mono text-[11px]"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-edit-skill-level')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Save Level →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Team Member -->
+<div id="modal-add-team-member" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-md w-full border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Add Team Member</h3>
+            <button onclick="closeModal('modal-add-team-member')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_team_member">
+            <input type="hidden" name="active_tab" value="team">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Full Name *</label>
+                <input type="text" name="name" required class="cyber-input w-full" placeholder="Alex Morgan">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Role</label>
+                    <select name="role" class="cyber-input w-full">
+                        <option value="member">Member</option>
+                        <option value="core">Core Member</option>
+                        <option value="lead">Team Lead</option>
+                        <option value="founder">Founder</option>
+                        <option value="alumni">Alumni</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Division</label>
+                    <select name="division" class="cyber-input w-full">
+                        <option value="">-- None --</option>
+                        {% for d in divisions %}
+                        <option value="{{ d.id }}">{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Role Title</label>
+                <input type="text" name="role_title" class="cyber-input w-full" placeholder="e.g. AI Lead, Robotics Engineer">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Bio</label>
+                <textarea name="bio" rows="2" class="cyber-input w-full" placeholder="Specialization..."></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Photo</label>
+                <input type="file" name="photo" class="text-xs text-slate-400">
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-add-team-member')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Add Member →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Site Stat -->
+<div id="modal-add-stat" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-sm w-full border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Add Metric Counter</h3>
+            <button onclick="closeModal('modal-add-stat')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_site_stat">
+            <input type="hidden" name="active_tab" value="site_config">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Stat Label *</label>
+                <input type="text" name="label" required class="cyber-input w-full" placeholder="e.g. Active Members">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Display Value *</label>
+                <input type="text" name="value" required class="cyber-input w-full" placeholder="e.g. 500+">
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Order</label>
+                <input type="number" name="order" value="0" class="cyber-input w-full">
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-add-stat')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Save Stat →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Edit Team Member Access & Roles -->
+<div id="modal-edit-member-access" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-emerald-500/40 bg-[#1e1e24] shadow-2xl">
+        <div class="flex items-center justify-between mb-5 border-b border-stone-700/60 pb-3">
+            <div>
+                <h3 class="font-pixel text-lg text-white flex items-center gap-2">
+                    <span class="text-emerald-400">🛡️</span> Member Role & Site Access
+                </h3>
+                <span class="text-xs text-stone-400 font-mono" id="modal-access-member-name"></span>
+            </div>
+            <button onclick="closeModal('modal-edit-member-access')" class="text-stone-400 hover:text-white">✕</button>
+        </div>
+
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_member_access">
+            <input type="hidden" name="active_tab" value="team">
+            <input type="hidden" name="member_id" id="modal-access-member-id">
+
+            <!-- Section 1: Club Leadership & Division Settings -->
+            <div class="p-3.5 rounded-lg bg-stone-900/60 border border-stone-700/60 space-y-3">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-stone-400 font-bold block">1. Club Roster Details</span>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-mono text-stone-300 mb-1">Club Hierarchy Role *</label>
+                        <select name="club_role" id="modal-access-club-role" class="cyber-input w-full !text-xs">
+                            <option value="member">Member</option>
+                            <option value="core">Core Member</option>
+                            <option value="lead">Team Lead</option>
+                            <option value="founder">Founder</option>
+                            <option value="alumni">Alumni</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-mono text-stone-300 mb-1">Assigned Division</label>
+                        <select name="division_id" id="modal-access-division" class="cyber-input w-full !text-xs">
+                            <option value="">-- General / Club-Wide --</option>
+                            {% for d in divisions %}
+                            <option value="{{ d.id }}">{{ d.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-mono text-stone-300 mb-1">Role Title (Public)</label>
+                    <input type="text" name="role_title" id="modal-access-role-title" class="cyber-input w-full !text-xs" placeholder="e.g. AI Team Lead / Robotics Head">
+                </div>
+            </div>
+
+            <!-- Section 2: Website Portal Access & Permissions -->
+            <div class="p-3.5 rounded-lg bg-stone-900/60 border border-emerald-500/30 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">2. Website Portal Access & Permissions</span>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="has_portal_access" id="modal-access-toggle" onchange="toggleAccessFields(this.checked)" class="w-4 h-4 text-emerald-600 bg-stone-800 border-stone-600 rounded focus:ring-0">
+                        <span class="text-xs font-mono text-emerald-300 font-bold">Enable Site Access</span>
+                    </label>
+                </div>
+
+                <div id="access-fields-container" class="space-y-3 pt-2">
+                    <div>
+                        <label class="block text-[11px] font-mono text-stone-300 mb-1">Site Permission Role *</label>
+                        <select name="portal_role" id="modal-access-portal-role" class="cyber-input w-full !text-xs">
+                            <option value="super_admin">Super Admin / Founder (Full System Clearances)</option>
+                            <option value="core_team_lead">Core Team Lead (Lead Management & Review)</option>
+                            <option value="division_member">Division Member (Scoped to Division Projects/Events)</option>
+                            <option value="application_reviewer">Application Reviewer (Candidate Reviews & Interviews)</option>
+                            <option value="content_contributor">Content Contributor (Memories & Updates)</option>
+                        </select>
+                        <p class="text-[10px] text-stone-400 font-mono mt-1">Controls what sections of the Admin Portal and dashboard this member can manage.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label class="block text-[11px] font-mono text-stone-300 mb-1">Portal Username</label>
+                            <input type="text" name="username" id="modal-access-username" class="cyber-input w-full !text-xs" placeholder="Leave blank to auto-generate">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-mono text-stone-300 mb-1">Set / Reset Password</label>
+                            <input type="password" name="password" class="cyber-input w-full !text-xs" placeholder="Leave blank to keep current">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-edit-member-access')" class="pill-btn-subtle !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-6">Save Roles & Site Access →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Inspect Applicant Details -->
+<div id="modal-applicant-detail" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-5 border-b border-purple-900/40 pb-3">
+            <div>
+                <h3 class="font-cinzel text-lg font-bold text-white" id="modal-app-name">Applicant Details</h3>
+                <span class="text-xs text-purple-400 font-mono" id="modal-app-meta"></span>
+            </div>
+            <button onclick="closeModal('modal-applicant-detail')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+
+        <div class="space-y-5 text-xs font-mono">
+            <div>
+                <span class="text-slate-400 uppercase text-[10px] tracking-wider block mb-1">Why Join Omnimatrix Statement:</span>
+                <div class="p-3.5 rounded-xl bg-purple-950/40 border border-purple-900/40 text-slate-200 leading-relaxed font-sans" id="modal-app-why"></div>
+            </div>
+
+            <div>
+                <span class="text-slate-400 uppercase text-[10px] tracking-wider block mb-1">Declared Skills & Comfort Levels:</span>
+                <div class="p-3.5 rounded-xl bg-purple-950/40 border border-purple-900/40 text-slate-200" id="modal-app-skills"></div>
+            </div>
+
+            <!-- Notes & Status form -->
+            <form method="POST" class="p-4 rounded-xl bg-black/40 border border-purple-900/40 space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_application_notes">
+                <input type="hidden" name="application_id" id="modal-app-id">
+                <input type="hidden" name="active_tab" value="applications">
+
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Internal Reviewer Notes</label>
+                    <textarea name="notes" id="modal-app-notes" rows="2" class="cyber-input w-full" placeholder="Assessment notes, interview feedback..."></textarea>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="pill-btn-glow !text-[11px] !py-1.5 !px-4">Save Reviewer Notes</button>
+                </div>
+            </form>
+
+            <!-- Application Status & Assignment Form -->
+            <form method="POST" class="p-4 rounded-xl bg-purple-950/20 border border-purple-900/40 space-y-3" onsubmit="return confirmModalStatusUpdate(this);">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_application_status">
+                <input type="hidden" name="application_id" id="modal-app-status-id">
+                <input type="hidden" name="active_tab" value="applications">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1 font-semibold">Update Status</label>
+                        <select name="status" id="modal-app-status-select" class="cyber-input w-full !text-xs">
+                            <option value="new">New</option>
+                            <option value="reviewed">Reviewed</option>
+                            <option value="shortlisted">Shortlisted</option>
+                            <option value="accepted">Accepted</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1 font-semibold">Assign Division (Accepted)</label>
+                        <select name="assigned_division" id="modal-app-division-select" class="cyber-input w-full !text-xs">
+                            <option value="none">— None / General —</option>
+                            {% for div in divisions %}
+                            <option value="{{ div.id }}">{{ div.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                        <input type="checkbox" name="send_email" id="modal-send-email" value="true" checked class="rounded border-purple-500/40 bg-black/40 text-purple-600 focus:ring-0">
+                        <span>Send candidate email notification</span>
+                    </label>
+                    <button type="submit" class="pill-btn-glow !text-[11px] !py-1.5 !px-4">Update Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+}
+function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+}
+
+function openEditProjectModal(id, name, catId, status, shortDesc, fullDesc, problem, team, github, demo, paper, featured, division) {
+    document.getElementById('edit-proj-id').value = id;
+    document.getElementById('edit-proj-name').value = name;
+    document.getElementById('edit-proj-category').value = catId;
+    document.getElementById('edit-proj-status').value = status;
+    document.getElementById('edit-proj-short-desc').value = shortDesc;
+    document.getElementById('edit-proj-full-desc').value = fullDesc;
+    document.getElementById('edit-proj-problem').value = problem;
+    document.getElementById('edit-proj-team-members').value = team;
+    document.getElementById('edit-proj-github').value = github;
+    document.getElementById('edit-proj-demo').value = demo;
+    document.getElementById('edit-proj-paper').value = paper;
+    document.getElementById('edit-proj-featured').checked = (featured === 'True' || featured === true);
+    document.getElementById('edit-proj-division').value = division;
+    openModal('modal-edit-project');
+}
+
+function openIdeaUpdateModal(id, title) {
+    document.getElementById('idea-update-id').value = id;
+    document.getElementById('idea-update-title-disp').value = title;
+    openModal('modal-idea-update');
+}
+
+function openAddRosterModal(id, title) {
+    document.getElementById('roster-comp-id').value = id;
+    document.getElementById('roster-comp-title').value = title;
+    openModal('modal-add-roster');
+}
+
+function openEditSkillLevelModal(id, title, desc, topics, resources) {
+    document.getElementById('edit-level-id').value = id;
+    document.getElementById('edit-level-title').value = title;
+    document.getElementById('edit-level-desc').value = desc;
+    document.getElementById('edit-level-topics').value = topics;
+    document.getElementById('edit-level-resources').value = resources;
+    openModal('modal-edit-skill-level');
+}
+
+let currentModalAppName = '';
+let currentModalAppEmail = '';
+
+function openApplicantDetailModal(id, name, email, year, branch, why, skills, skillLevels, notes, status, divisionId) {
+    currentModalAppName = name;
+    currentModalAppEmail = email;
+    document.getElementById('modal-app-id').value = id;
+    document.getElementById('modal-app-status-id').value = id;
+    document.getElementById('modal-app-name').innerText = name;
+    document.getElementById('modal-app-meta').innerText = `${email} • ${year} • ${branch} • Status: ${status.toUpperCase()}`;
+    document.getElementById('modal-app-why').innerText = why;
+    document.getElementById('modal-app-status-select').value = status;
+    document.getElementById('modal-app-division-select').value = divisionId || 'none';
+    
+    let skillsHtml = `<div class="mb-2"><strong>Tags:</strong> ${skills || 'None'}</div>`;
+    try {
+        const levels = JSON.parse(skillLevels.replace(/'/g, '"'));
+        skillsHtml += '<div class="space-y-1">';
+        for (const [k, v] of Object.entries(levels)) {
+            skillsHtml += `<div class="flex justify-between border-b border-purple-900/30 py-0.5"><span>${k}</span><span class="text-purple-300 font-bold">${v}</span></div>`;
+        }
+        skillsHtml += '</div>';
+    } catch(e) {
+        skillsHtml += `<div>${skillLevels}</div>`;
+    }
+    document.getElementById('modal-app-skills').innerHTML = skillsHtml;
+    document.getElementById('modal-app-notes').value = notes;
+    openModal('modal-applicant-detail');
+}
+
+function confirmModalStatusUpdate(form) {
+    const status = document.getElementById('modal-app-status-select').value;
+    const sendEmail = document.getElementById('modal-send-email').checked;
+    if (status === 'rejected' && sendEmail) {
+        if (!confirm(`Send rejection email to ${currentModalAppName} <${currentModalAppEmail}>?`)) {
+            return false;
+        }
+    } else if (status === 'accepted' && sendEmail) {
+        if (!confirm(`Send acceptance welcome email to ${currentModalAppName} <${currentModalAppEmail}>?`)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function toggleAllAppCheckboxes(master) {
+    document.querySelectorAll('.app-row-checkbox').forEach(cb => cb.checked = master.checked);
+}
+
+function submitBulkAction(actionName) {
+    const checked = Array.from(document.querySelectorAll('.app-row-checkbox:checked'));
+    if (checked.length === 0) {
+        alert('Please select at least one candidate application using the checkboxes.');
+        return;
+    }
+    const suppress = document.getElementById('bulk-suppress-email').checked;
+    const actionLabel = actionName === 'bulk_accept_applications' ? 'ACCEPT' : 'REJECT';
+    const emailNotice = suppress ? 'Emails will be suppressed.' : 'Status notification emails will be sent.';
+    
+    if (confirm(`Are you sure you want to ${actionLabel} ${checked.length} selected applicant(s)?\n\n${emailNotice}`)) {
+        document.getElementById('bulk-action-name').value = actionName;
+        document.getElementById('bulk-send-email').value = suppress ? 'false' : 'true';
+        document.getElementById('bulk-app-form').submit();
+    }
+}
+
+function handleSingleStatusChange(appId, appName, appEmail, newStatus) {
+    let sendEmail = true;
+
+    if (newStatus === 'rejected') {
+        const send = confirm(`Send rejection email to ${appName} <${appEmail}>?\n\nClick OK to send rejection email.\nClick CANCEL to update status without sending email.`);
+        sendEmail = send;
+    } else if (newStatus === 'accepted') {
+        const send = confirm(`Send acceptance welcome email to ${appName} <${appEmail}>?\n\nClick OK to send acceptance email.\nClick CANCEL to update status without sending email.`);
+        sendEmail = send;
+    }
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = "{% url 'accounts:admin_portal' %}";
+
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = '{{ csrf_token }}';
+    form.appendChild(csrfInput);
+
+    const actionInput = document.createElement('input');
+    actionInput.type = 'hidden';
+    actionInput.name = 'action';
+    actionInput.value = 'update_application_status';
+    form.appendChild(actionInput);
+
+    const idInput = document.createElement('input');
+    idInput.type = 'hidden';
+    idInput.name = 'application_id';
+    idInput.value = appId;
+    form.appendChild(idInput);
+
+    const statusInput = document.createElement('input');
+    statusInput.type = 'hidden';
+    statusInput.name = 'status';
+    statusInput.value = newStatus;
+    form.appendChild(statusInput);
+
+    const emailInput = document.createElement('input');
+    emailInput.type = 'hidden';
+    emailInput.name = 'send_email';
+    emailInput.value = sendEmail ? 'true' : 'false';
+    form.appendChild(emailInput);
+
+    const tabInput = document.createElement('input');
+    tabInput.type = 'hidden';
+    tabInput.name = 'active_tab';
+    tabInput.value = 'applications';
+    form.appendChild(tabInput);
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function submitResendInvite(appId, appName) {
+    if (!confirm(`Resend fresh interview scheduling link to ${appName}?`)) return;
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = "{% url 'accounts:admin_portal' %}";
+
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = '{{ csrf_token }}';
+    form.appendChild(csrfInput);
+
+    const actionInput = document.createElement('input');
+    actionInput.type = 'hidden';
+    actionInput.name = 'action';
+    actionInput.value = 'resend_interview_invite';
+    form.appendChild(actionInput);
+
+    const idInput = document.createElement('input');
+    idInput.type = 'hidden';
+    idInput.name = 'application_id';
+    idInput.value = appId;
+    form.appendChild(idInput);
+
+    const tabInput = document.createElement('input');
+    tabInput.type = 'hidden';
+    tabInput.name = 'active_tab';
+    tabInput.value = 'applications';
+    form.appendChild(tabInput);
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function toggleAccessFields(checked) {
+    const container = document.getElementById('access-fields-container');
+    if (!container) return;
+    if (checked) {
+        container.style.opacity = '1';
+        container.style.pointerEvents = 'auto';
+    } else {
+        container.style.opacity = '0.4';
+        container.style.pointerEvents = 'none';
+    }
+}
+
+function openEditMemberAccessModal(memberId, name, clubRole, roleTitle, divisionId, portalRole, hasAccess, username) {
+    document.getElementById('modal-access-member-id').value = memberId;
+    document.getElementById('modal-access-member-name').innerText = `Assign roles & credentials for ${name}`;
+    document.getElementById('modal-access-club-role').value = clubRole || 'member';
+    document.getElementById('modal-access-role-title').value = roleTitle || '';
+    document.getElementById('modal-access-division').value = divisionId || '';
+    document.getElementById('modal-access-portal-role').value = portalRole || 'division_member';
+    
+    const isAccess = (hasAccess === 'true' || hasAccess === true);
+    document.getElementById('modal-access-toggle').checked = isAccess;
+    document.getElementById('modal-access-username').value = username || '';
+    toggleAccessFields(isAccess);
+    
+    openModal('modal-edit-member-access');
+}
+
+// Close modals on clicking backdrop
+window.addEventListener('click', (e) => {
+    if (e.target.classList.contains('modal-backdrop')) {
+        e.target.classList.add('hidden');
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'emails/base_email.html' %}
+{% block content %}
+<h2>New Application Received</h2>
+<p>A new student application has just been submitted to <strong>Omnimatrix</strong>.</p>
+
+<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #3b1d60; border-radius: 8px; padding: 16px; margin: 20px 0;">
+    <p style="margin: 4px 0;"><strong>Candidate:</strong> {{ application.name }}</p>
+    <p style="margin: 4px 0;"><strong>Year / Branch:</strong> {{ application.get_year_display }} - {{ application.get_branch_display }}</p>
+    <p style="margin: 4px 0;"><strong>Email:</strong> {{ application.email }}</p>
+    {% if application.skills %}
+    <p style="margin: 4px 0;"><strong>Skills:</strong> {{ application.skills }}</p>
+    {% endif %}
+    <p style="margin: 8px 0 4px 0;"><strong>Motivation Statement:</strong></p>
+    <blockquote style="margin: 0; padding-left: 12px; border-left: 2px solid #a855f7; color: #cbd5e1; font-style: italic;">
+        {{ application.why_join|truncatewords:40 }}
+    </blockquote>
+</div>
+
+<p style="text-align: center;">
+    <a href="{{ site_url }}/admin/applications/application/{{ application.id }}/change/" class="cta-btn">Review Application in Admin →</a>
+</p>
+
+<p>Review promptly to maintain an awesome applicant experience.<br><strong>Omnimatrix System</strong></p>
+{% endblock %}

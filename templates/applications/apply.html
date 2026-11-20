@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Join the Matrix | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="max-w-[850px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="text-center mb-10">
+        <div class="font-mono text-xs tracking-[0.28em] text-purple-300 uppercase mb-2">— BECOME PART OF OUR REALM</div>
+        <h1 class="font-cinzel text-4xl sm:text-5xl font-black text-white">
+            JOIN THE <span class="glow-text-intense">MATRIX.</span>
+        </h1>
+        <p class="text-sm text-slate-300 max-w-lg mx-auto mt-2 font-light leading-relaxed">
+            Where ancient ambition meets future technology. No prerequisites, no tests. Just your genuine drive to build.
+        </p>
+    </div>
+
+    {% if error %}
+    <div class="cyber-card p-4 mb-6 border-red-500/50 text-red-300 text-xs flex items-center gap-3">
+        <span>⚠️</span> {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="cyber-card p-8 sm:p-12">
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            <!-- Honeypot -->
+            <div style="display:none" aria-hidden="true">
+                <input type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <!-- Name & Email -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Full Name *</label>
+                    <input type="text" name="name" value="{{ form.name.value|default:'' }}"
+                        class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                        placeholder="Enter your name" required>
+                    {% for err in form.name.errors %}<p class="text-red-400 text-xs mt-1">{{ err }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Email Address *</label>
+                    <input type="email" name="email" value="{{ form.email.value|default:'' }}"
+                        class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                        placeholder="name@example.com" required>
+                    {% for err in form.email.errors %}<p class="text-red-400 text-xs mt-1">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <!-- Year & Branch -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Academic Year *</label>
+                    <select name="year" class="w-full px-4 py-3 rounded-xl bg-[#090512] border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none">
+                        <option value="">Select your year</option>
+                        {% for val, label in form.fields.year.choices %}
+                        <option value="{{ val }}" {% if form.year.value == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for err in form.year.errors %}<p class="text-red-400 text-xs mt-1">{{ err }}</p>{% endfor %}
+                </div>
+
+                <div>
+                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Branch / Major *</label>
+                    <select name="branch" id="branch-select" class="w-full px-4 py-3 rounded-xl bg-[#090512] border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none" onchange="toggleOtherBranch()">
+                        <option value="">Select your branch</option>
+                        {% for val, label in form.fields.branch.choices %}
+                        <option value="{{ val }}" {% if form.branch.value == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for err in form.branch.errors %}<p class="text-red-400 text-xs mt-1">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <div id="branch-other-field" class="mb-6 {% if form.branch.value != 'other' %}hidden{% endif %}">
+                <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Specify Branch</label>
+                <input type="text" name="branch_other" value="{{ form.branch_other.value|default:'' }}"
+                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                    placeholder="e.g. Aerospace, Metallurgy, Biotechnology...">
+            </div>
+
+            <!-- Why Join Omnimatrix -->
+            <div class="mb-8">
+                <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Why do you want to join Omnimatrix? *</label>
+                <div class="p-3.5 rounded-xl bg-purple-950/30 border border-purple-500/20 text-xs text-slate-300 leading-relaxed mb-3">
+                    <span class="text-purple-300 font-mono font-bold">// NO RIGHT OR WRONG ANSWER:</span> Write with honesty. Tell us what problems you want to solve, what technologies excite you, or why Omnimatrix is where you want to build. Avoid generic answers like "to improve my skills" — show us your genuine curiosity.
+                </div>
+                <textarea name="why_join" rows="6"
+                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none resize-none"
+                    placeholder="Tell us what you want to build and learn...">{{ form.why_join.value|default:'' }}</textarea>
+                {% for err in form.why_join.errors %}<p class="text-red-400 text-xs mt-1">{{ err }}</p>{% endfor %}
+            </div>
+
+            <!-- Optional Skills & Comfort Level -->
+            <div class="mb-8">
+                <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Skills & Focus Interests (Completely Optional)</label>
+                <div class="p-3 rounded-xl bg-purple-950/20 border border-purple-500/20 mb-3 text-xs text-slate-300">
+                    <span class="text-purple-300 font-mono font-bold">✨ Beginners are warmly welcomed!</span> Nobody is rejected for being a beginner. All skill questions are purely to help us assign you to the right onboarding study track.
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {% for val, label in form.fields.skills.choices %}
+                    <div class="p-3 rounded-xl border border-purple-900/40 bg-black/30 hover:border-purple-500/50 transition-colors">
+                        <label class="flex items-center gap-2.5 cursor-pointer text-xs text-slate-200 font-medium">
+                            <input type="checkbox" name="skills" value="{{ val }}" id="skill_chk_{{ val }}" {% if val in form.skills.value|default:'' %}checked{% endif %} class="accent-purple-500 rounded" onchange="document.getElementById('level_box_{{ val }}').classList.toggle('hidden', !this.checked)">
+                            <span>{{ label }}</span>
+                        </label>
+                        <div id="level_box_{{ val }}" class="mt-2.5 pt-2 border-t border-purple-900/30 {% if val not in form.skills.value|default:'' %}hidden{% endif %}">
+                            <label class="block text-[10px] font-mono text-purple-300 uppercase mb-1">How comfortable are you?</label>
+                            <select name="level_{{ val }}" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0517] border border-purple-500/30 text-xs text-white focus:outline-none focus:border-purple-400">
+                                <option value="Beginner">Beginner (Curious / Just Starting)</option>
+                                <option value="Intermediate">Intermediate (Built small projects / Familiar)</option>
+                                <option value="Advanced">Advanced (Extensive builds / Production exp)</option>
+                            </select>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <button type="submit" class="btn-pill-primary w-full justify-center !py-3.5 !text-sm">
+                <span>SUBMIT APPLICATION INTO THE MATRIX</span>
+                <span>↗</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function toggleOtherBranch() {
+    const val = document.getElementById('branch-select').value;
+    const field = document.getElementById('branch-other-field');
+    if (val === 'other') { field.classList.remove('hidden'); }
+    else { field.classList.add('hidden'); }
+}
+</script>
+{% endblock %}

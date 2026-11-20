@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Events & Campaigns | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="mb-10">
+        <div class="font-mono text-xs tracking-[0.25em] text-slate-400 mb-2">— THE ARENA</div>
+        <h1 class="font-cinzel text-4xl sm:text-5xl font-black text-white">
+            CAMPAIGNS & <span class="glow-text-intense">EVENTS.</span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-400 max-w-2xl mt-2 font-light">
+            Hackathons, inaugural summits, and laboratory sprints where Omnimatrix deploys teams to compete and collaborate.
+        </p>
+    </div>
+
+    <!-- UPCOMING COMPETITIONS BLOCK -->
+    <div class="cyber-card p-6 sm:p-8 mb-14 border-purple-500/30">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-purple-900/30">
+            <div>
+                <span class="text-[10px] font-mono tracking-wider text-purple-400 uppercase">// ACTIVE ARENA</span>
+                <h2 class="font-cinzel text-2xl font-bold text-white mt-0.5">Upcoming Competitions</h2>
+                <p class="text-xs text-slate-400 mt-1">Theme focus: <strong class="text-purple-300 font-mono">Sorting Systems</strong></p>
+            </div>
+            <!-- Competition filters: Level, Track, Month -->
+            <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+                <select name="level" class="px-3 py-1.5 rounded-lg bg-[#0b0517] border border-purple-500/30 text-white text-xs focus:outline-none" onchange="this.form.submit()">
+                    <option value="">All Levels</option>
+                    <option value="national" {% if level_filter == 'national' %}selected{% endif %}>National</option>
+                    <option value="international" {% if level_filter == 'international' %}selected{% endif %}>International</option>
+                </select>
+
+                <select name="track" class="px-3 py-1.5 rounded-lg bg-[#0b0517] border border-purple-500/30 text-white text-xs focus:outline-none" onchange="this.form.submit()">
+                    <option value="">All Tracks</option>
+                    {% for div in divisions %}
+                    <option value="{{ div.slug }}" {% if track_filter == div.slug %}selected{% endif %}>{{ div.name }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="month" class="px-3 py-1.5 rounded-lg bg-[#0b0517] border border-purple-500/30 text-white text-xs focus:outline-none" onchange="this.form.submit()">
+                    <option value="">All Months</option>
+                    <option value="December" {% if month_filter == 'December' %}selected{% endif %}>December</option>
+                    <option value="January" {% if month_filter == 'January' %}selected{% endif %}>January</option>
+                    <option value="February" {% if month_filter == 'February' %}selected{% endif %}>February</option>
+                </select>
+
+                {% if level_filter or track_filter or month_filter %}
+                <a href="/events/" class="text-xs text-purple-400 hover:underline px-2">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for comp in competitions %}
+            <div class="p-5 rounded-2xl bg-black/40 border {% if comp.is_deadline_within_7_days %}border-amber-500/60 shadow-[0_0_20px_rgba(245,158,11,0.2)]{% else %}border-purple-500/25 hover:border-purple-400/50{% endif %} flex flex-col justify-between transition-all">
+                <div>
+                    <!-- Badges & Deadline Warning -->
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-purple-950/70 border border-purple-500/40 text-purple-200 uppercase font-semibold">
+                                {{ comp.get_level_display }}
+                            </span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-mono border border-purple-900/50 text-slate-300">
+                                {{ comp.track.name|default:"Robotics" }}
+                            </span>
+                        </div>
+                        {% if comp.is_deadline_within_7_days %}
+                        <span class="px-2 py-0.5 rounded text-[9px] font-mono bg-amber-950/70 border border-amber-500/60 text-amber-300 animate-pulse font-bold">
+                            ⚠️ &lt; 7 DAYS
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="font-cinzel text-lg font-bold text-white mb-1">{{ comp.title }}</h3>
+                    <div class="text-xs font-mono text-purple-300 mb-2">Theme: {{ comp.theme }}</div>
+                    
+                    {% if comp.month_window %}
+                    <div class="text-[11px] font-mono text-slate-400 mb-2">Window: {{ comp.month_window }}</div>
+                    {% endif %}
+
+                    <!-- Live Countdown Container -->
+                    {% if comp.deadline %}
+                    <div class="p-2.5 rounded-xl bg-purple-950/20 border border-purple-500/20 mb-3 text-xs font-mono text-slate-300">
+                        <div class="text-[10px] text-purple-400 uppercase">Deadline Countdown</div>
+                        <div class="font-bold text-white text-sm mt-0.5 countdown-timer" data-deadline="{{ comp.deadline|date:'c' }}">
+                            Calculating...
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Team Lead & Roster -->
+                    <div class="pt-2 border-t border-purple-900/30 text-xs">
+                        <div class="text-[10px] font-mono text-slate-400 uppercase mb-1">Squad Lead & Members</div>
+                        <div class="flex items-center gap-2">
+                            {% if comp.team_lead %}
+                            <span class="text-white font-medium">★ {{ comp.team_lead.name }}</span>
+                            {% endif %}
+                            <div class="flex -space-x-2 overflow-hidden ml-auto">
+                                {% for item in comp.team_roster.all|slice:":4" %}
+                                <div class="w-6 h-6 rounded-full bg-purple-900/80 border border-purple-400/50 flex items-center justify-center text-[9px] text-white font-mono" title="{{ item.member.name }} ({{ item.role }})">
+                                    {{ item.member.name|slice:":1" }}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 mt-3 border-t border-purple-900/30 flex items-center justify-between">
+                    {% if comp.linked_project %}
+                    <a href="/projects/{{ comp.linked_project.slug }}/" class="text-[11px] font-mono text-purple-400 hover:underline">Linked Project ↗</a>
+                    {% else %}
+                    <span></span>
+                    {% endif %}
+                    <a href="{% url 'events:competition_detail' slug=comp.slug %}" class="btn-pill-primary !text-[11px] !py-1.5 !px-3.5">
+                        View Details →
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-span-full py-8 text-center text-slate-400 text-xs font-mono">
+                No competitions found matching the selected filters.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Filter Pills for Campaigns -->
+    <div class="flex flex-wrap gap-2.5 mb-10">
+        <a href="?status=upcoming" class="px-5 py-2 rounded-full text-xs font-mono border transition-all {% if status_filter == 'upcoming' %}bg-purple-900/60 text-white border-purple-400 shadow-[0_0_12px_rgba(168,85,247,0.3)]{% else %}border-purple-900/40 text-slate-400 hover:text-white{% endif %}">
+            Upcoming ({{ upcoming.count }})
+        </a>
+        <a href="?status=ongoing" class="px-5 py-2 rounded-full text-xs font-mono border transition-all {% if status_filter == 'ongoing' %}bg-purple-900/60 text-white border-purple-400 shadow-[0_0_12px_rgba(168,85,247,0.3)]{% else %}border-purple-900/40 text-slate-400 hover:text-white{% endif %}">
+            Ongoing ({{ ongoing.count }})
+        </a>
+        <a href="?status=completed" class="px-5 py-2 rounded-full text-xs font-mono border transition-all {% if status_filter == 'completed' %}bg-purple-900/60 text-white border-purple-400 shadow-[0_0_12px_rgba(168,85,247,0.3)]{% else %}border-purple-900/40 text-slate-400 hover:text-white{% endif %}">
+            Completed ({{ completed.count }})
+        </a>
+        <a href="/events/" class="px-5 py-2 rounded-full text-xs font-mono border {% if not status_filter %}bg-purple-950/60 text-purple-300 border-purple-500/50{% else %}border-purple-900/40 text-slate-400{% endif %}">
+            All Campaigns
+        </a>
+    </div>
+
+    <!-- Cards matching exact prescribed spec -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% for event in events %}
+        <div class="cyber-card p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <span class="text-[10px] font-mono tracking-wider text-purple-400 uppercase">{{ event.event_type.name|default:"Campaign" }}</span>
+                        <h3 class="font-cinzel text-2xl font-bold text-white mt-1">{{ event.name }}</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-[10px] font-mono border border-purple-500/30 bg-purple-950/40 text-purple-300">
+                        {{ event.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="space-y-2.5 py-4 border-y border-purple-900/30 text-xs font-mono my-4">
+                    <div class="flex justify-between items-center"><span class="text-slate-400">Event →</span> <span class="text-white font-medium">{{ event.name }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400">Date →</span> <span class="text-purple-300">{{ event.date|date:"F j" }}{% if event.end_date %} - {{ event.end_date|date:"F j" }}{% endif %}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400">Location →</span> <span class="text-white">{{ event.location }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400">Omnimatrix Teams →</span> <span class="text-purple-300 font-bold">{{ event.omnimatrix_teams }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400">Participants →</span> <span class="text-purple-300 font-bold">{{ event.omnimatrix_participants }}</span></div>
+                    <div class="flex justify-between items-center"><span class="text-slate-400">Status →</span> 
+                        <span class="px-2 py-0.5 rounded text-[10px] bg-purple-900/40 text-purple-200 border border-purple-500/30">{{ event.get_selection_status_display }}</span>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-400 leading-relaxed font-light line-clamp-2 mb-4">{{ event.description }}</p>
+            </div>
+
+            <div>
+                {% if event.registration_open and event.max_capacity > 0 %}
+                <div class="mb-3 flex items-center justify-between text-[11px] font-mono">
+                    {% if event.is_full %}
+                        {% if event.allow_waitlist %}
+                        <span class="text-amber-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Waitlist Active ({{ event.waitlisted_registrations_count }} waiting)</span>
+                        {% else %}
+                        <span class="text-red-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-red-400"></span> At Capacity</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="text-emerald-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> {{ event.spots_remaining }} spots remaining</span>
+                    {% endif %}
+                    <span class="text-slate-500">{{ event.confirmed_registrations_count }}/{{ event.max_capacity }}</span>
+                </div>
+                {% endif %}
+
+                <div class="flex flex-wrap gap-2.5 pt-2">
+                    {% if event.registration_open %}
+                    <a href="/events/{{ event.slug }}/#register" class="btn-pill-primary !text-xs !py-2 !px-5 shadow-[0_0_12px_rgba(168,85,247,0.3)]">
+                        Register Now →
+                    </a>
+                    <a href="/events/{{ event.slug }}/" class="btn-pill-secondary !text-xs !py-2 !px-4">Details</a>
+                    {% elif event.registration_link %}
+                    <a href="{{ event.registration_link }}" target="_blank" class="btn-pill-primary !text-xs !py-2 !px-5 shadow-[0_0_12px_rgba(168,85,247,0.3)]">
+                        Apply External ↗
+                    </a>
+                    <a href="/events/{{ event.slug }}/" class="btn-pill-secondary !text-xs !py-2 !px-4">Details</a>
+                    {% else %}
+                    <a href="/events/{{ event.slug }}/" class="btn-pill-secondary !text-xs !py-2 !px-5">
+                        View Details →
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full cyber-card p-16 text-center text-slate-400 font-mono text-sm">
+            No events registered in this view.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function updateCountdowns() {
+    document.querySelectorAll('.countdown-timer').forEach(el => {
+        const deadlineStr = el.dataset.deadline;
+        if (!deadlineStr) return;
+        const deadline = new Date(deadlineStr).getTime();
+        const now = new Date().getTime();
+        const diff = deadline - now;
+
+        if (diff <= 0) {
+            el.innerHTML = '<span class="text-slate-400">Deadline Passed</span>';
+            return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+        el.innerHTML = `${days}d ${hours}h ${mins}m ${secs}s`;
+    });
+}
+updateCountdowns();
+setInterval(updateCountdowns, 1000);
+</script>
+{% endblock %}
+{% endblock %}
+

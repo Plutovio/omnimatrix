@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ project.name }} | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="/projects/" class="text-xs font-mono text-neon-green hover:text-white mb-8 inline-flex items-center gap-2">← BACK TO ALL REALMS</a>
+
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+            {% if project.category %}
+            <span class="px-3 py-1 rounded-full bg-black/70 border border-neon-green/40 text-[10px] font-mono tracking-wider text-neon-green uppercase font-semibold">
+                {{ project.category.name }}
+            </span>
+            {% endif %}
+            <span class="px-3 py-1 rounded-full bg-black/60 border border-white/10 text-[10px] font-mono text-zinc-300">
+                STATUS: {{ project.get_status_display|upper }}
+            </span>
+        </div>
+        <h1 class="font-display text-4xl sm:text-5xl font-black text-white tracking-tight">{{ project.name }}</h1>
+        <p class="text-base text-matrix-muted mt-3 max-w-3xl leading-relaxed">{{ project.short_description }}</p>
+    </div>
+
+    <!-- Media Cover -->
+    {% if project.cover_image %}
+    <div class="rounded-2xl overflow-hidden mb-10 border border-white/10 max-h-[460px] green-tint-overlay">
+        <img src="{{ project.cover_image.url }}" alt="{{ project.name }}" class="w-full h-full object-cover">
+    </div>
+    {% endif %}
+
+    <!-- Content Columns -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2 space-y-8">
+            <div class="glass-panel p-8">
+                <h2 class="font-display text-xl font-bold text-white mb-4">// ARCHITECTURAL OVERVIEW</h2>
+                <div class="text-sm text-matrix-muted leading-relaxed space-y-4">{{ project.full_description|linebreaks }}</div>
+            </div>
+
+            {% if project.problem_solved %}
+            <div class="glass-panel p-8">
+                <h2 class="font-display text-xl font-bold text-white mb-4">// PROBLEM SOLVED</h2>
+                <div class="text-sm text-matrix-muted leading-relaxed">{{ project.problem_solved|linebreaks }}</div>
+            </div>
+            {% endif %}
+
+            {% if project.demo_video_url %}
+            <div class="glass-panel p-8">
+                <h2 class="font-display text-xl font-bold text-white mb-4">// VIDEO TRANSMISSION</h2>
+                <div class="aspect-video rounded-xl overflow-hidden border border-white/15">
+                    <iframe src="{{ project.demo_video_url }}" class="w-full h-full" allowfullscreen></iframe>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="space-y-6">
+            <div class="glass-panel p-6">
+                <h3 class="font-mono text-xs font-bold tracking-[0.2em] text-neon-green uppercase mb-4">ACCESS PROTOCOLS</h3>
+                <div class="space-y-3 text-xs">
+                    {% if project.github_link %}
+                    <a href="{{ project.github_link }}" target="_blank" class="pill-btn-glow w-full justify-center !py-2.5">
+                        <span>REPOSITORY</span> <span>↗</span>
+                    </a>
+                    {% endif %}
+                    {% if project.demo_link %}
+                    <a href="{{ project.demo_link }}" target="_blank" class="pill-btn-subtle w-full justify-center !py-2.5">
+                        <span>LIVE DEPLOYMENT</span> <span>↗</span>
+                    </a>
+                    {% endif %}
+                    {% if project.paper_link %}
+                    <a href="{{ project.paper_link }}" target="_blank" class="pill-btn-subtle w-full justify-center !py-2.5">
+                        <span>RESEARCH PAPER</span> <span>↗</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if project.technologies.all %}
+            <div class="glass-panel p-6">
+                <h3 class="font-mono text-xs font-bold tracking-[0.2em] text-neon-green uppercase mb-3">TECH ARSENAL</h3>
+                <div class="flex flex-wrap gap-2">
+                    {% for tag in project.technologies.all %}
+                    <span class="text-xs font-mono px-2.5 py-1 rounded bg-black/60 text-neon-green border border-neon-green/30">{{ tag.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if project.team_members %}
+            <div class="glass-panel p-6">
+                <h3 class="font-mono text-xs font-bold tracking-[0.2em] text-neon-green uppercase mb-3">CREATORS & ENGINEERS</h3>
+                <p class="text-xs text-matrix-muted leading-relaxed font-mono">{{ project.team_members }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}Interview Cancelled: Omnimatrix{% endblock %}
+
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #ef4444; text-transform: uppercase; margin-bottom: 8px;">
+  &gt; INTERVIEW CANCELLED
+</p>
+
+<h2 style="font-size: 22px; color: #ffffff; margin-top: 0; margin-bottom: 16px;">
+  Hello {{ first_name }},
+</h2>
+
+<p>
+  {% if cancelled_by == 'staff' %}
+  Your scheduled interview slot has been cancelled by the Omnimatrix recruitment team due to reviewer scheduling updates. We apologize for any inconvenience.
+  {% else %}
+  This confirms that your interview slot for <strong>Omnimatrix</strong> has been cancelled as requested.
+  {% endif %}
+</p>
+
+<div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 18px; margin: 20px 0; font-size: 13px; color: #cbd5e1;">
+  <p style="margin: 0; color: #ffffff; font-weight: 600;">Cancelled Slot:</p>
+  <p style="margin: 6px 0 0 0; color: #fca5a5;">
+    {{ slot_date_str }} • {{ slot_time_str }} (IST)
+  </p>
+  <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">
+    Venue: {{ slot.location_or_link }}
+  </p>
+</div>
+
+{% if is_shortlisted and booking_link %}
+<div style="background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 10px; padding: 20px; margin: 24px 0; text-align: center;">
+  <p style="margin: 0 0 14px 0; font-size: 13px; color: #e2e8f0;">
+    Your application remains active in the shortlisted phase. Please choose a new interview slot at your earliest convenience:
+  </p>
+  <a href="{{ booking_link }}" class="cta-btn" style="display: inline-block; background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%); color: #ffffff !important; padding: 10px 24px; border-radius: 9999px; font-weight: 600; font-size: 13px; text-decoration: none;">
+    Select a New Interview Slot →
+  </a>
+</div>
+{% endif %}
+
+<p style="margin-top: 28px; font-size: 13px; color: #94a3b8;">
+  Best regards,<br>
+  <strong style="color: #f1f5f9;">Omnimatrix Recruitment Committee</strong>
+</p>
+{% endblock %}

@@ -1,0 +1,15 @@
+Hello {{ first_name }},
+
+Thank you for taking the time to apply to Omnimatrix and for sharing your interests and technical aspirations with us.
+
+We received a remarkably large volume of outstanding applications for this cohort, and due to current team and mentor capacity limits, we are unable to offer you an interview or membership spot at this time.
+
+Stay connected and keep building:
+- All our community technical workshops, open hackathons, and guest seminars are open to every student.
+- We open new recruitment cycles each semester, and candidates who have engaged with our open sessions are strongly considered.
+
+We wish you the very best in your academic and technical endeavors and hope to see your project work in our upcoming open sprints.
+
+Warm regards,
+Omnimatrix Recruitment Committee
+{{ site_url }}

@@ -1,0 +1,20 @@
+Welcome to Omnimatrix, {{ first_name }}! 🎉
+
+On behalf of the entire team, we are thrilled to welcome you as an official member of Omnimatrix! Your drive, technical mindset, and passion stood out throughout the recruitment process.
+
+{% if assigned_division_name %}
+Assigned Division: {{ assigned_division_name }}
+You will be collaborating directly with leads and peers in this division on cutting-edge student projects and competitions.
+{% endif %}
+
+Next Steps Checklist:
+{% if whatsapp_group_url %}- Join WhatsApp Cohort: {{ whatsapp_group_url }}{% endif %}
+{% if discord_invite_url %}- Join Discord: {{ discord_invite_url }}{% endif %}
+{% if orientation_date %}- Attend Orientation: {{ orientation_date }}{% endif %}
+- Member Portal: {{ site_url }}/login/
+
+If you have questions before orientation or need accommodations, reply directly to this email or reach us at {{ contact_email }}.
+
+Welcome aboard,
+The Omnimatrix Core Team
+{{ site_url }}

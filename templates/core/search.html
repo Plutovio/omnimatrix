@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% block title %}Search Archive | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="font-mono text-xs tracking-[0.25em] text-purple-300 uppercase mb-2">// GLOBAL DISCOVERY</div>
+        <h1 class="font-cinzel text-4xl sm:text-5xl font-black text-white">
+            MATRIX <span class="glow-text-intense">SEARCH.</span>
+        </h1>
+        <p class="text-sm text-slate-400 mt-2 font-light">
+            Search across our public realm of projects, technical roadmaps, competitions, and historical archives.
+        </p>
+    </div>
+
+    <!-- Search Box -->
+    <div class="cyber-card p-6 mb-10">
+        <form method="get" class="flex gap-4 items-center">
+            <div class="relative flex-1">
+                <input type="text" name="q" value="{{ query }}" placeholder="Search by name, technology, theme, or concept..."
+                    class="w-full px-5 py-3.5 rounded-xl bg-black/60 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none">
+            </div>
+            <button type="submit" class="btn-pill-primary !py-3.5 !px-8 text-xs">Search</button>
+        </form>
+    </div>
+
+    {% if query %}
+    <div class="mb-6 flex items-center justify-between text-xs font-mono text-slate-400">
+        <span>Found {{ total_count }} matching record{{ total_count|pluralize }} for "{{ query }}"</span>
+    </div>
+
+    <!-- Projects Results -->
+    {% if results.projects %}
+    <div class="mb-10">
+        <h2 class="font-cinzel text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <span>🚀</span> Projects ({{ results.projects|length }})
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for project in results.projects %}
+            <a href="/projects/{{ project.slug }}/" class="cyber-card p-5 group block flex flex-col justify-between hover:border-purple-400/60 transition-all">
+                <div>
+                    <span class="text-[10px] font-mono text-purple-400 uppercase">{{ project.category.name|default:"Project" }}</span>
+                    <h3 class="font-cinzel text-lg font-bold text-white mt-1 group-hover:text-purple-300 transition-colors">{{ project.name }}</h3>
+                    <p class="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">{{ project.short_description }}</p>
+                </div>
+                <div class="pt-4 flex items-center justify-between text-xs text-purple-300 font-mono">
+                    <span class="text-[10px] text-slate-500">Status: {{ project.get_status_display }}</span>
+                    <span>View Project →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Competitions Results -->
+    {% if results.competitions %}
+    <div class="mb-10">
+        <h2 class="font-cinzel text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <span>🏆</span> Competitions ({{ results.competitions|length }})
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for comp in results.competitions %}
+            <a href="/events/competitions/{{ comp.slug }}/" class="cyber-card p-5 group block flex flex-col justify-between hover:border-purple-400/60 transition-all">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950/60 border border-purple-500/30 text-purple-300 uppercase">{{ comp.get_level_display }}</span>
+                        <span class="text-[10px] font-mono text-purple-400">{{ comp.track.name|default:"General" }}</span>
+                    </div>
+                    <h3 class="font-cinzel text-lg font-bold text-white mt-1 group-hover:text-purple-300 transition-colors">{{ comp.title }}</h3>
+                    <p class="text-xs text-purple-200 mt-1 font-mono text-[11px]">Theme: {{ comp.theme }}</p>
+                    <p class="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">{{ comp.short_description }}</p>
+                </div>
+                <div class="pt-4 flex items-center justify-between text-xs text-purple-300 font-mono">
+                    <span class="text-[10px] text-slate-500">{{ comp.month_window|default:"Upcoming" }}</span>
+                    <span>View Competition →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Ideas Results -->
+    {% if results.ideas %}
+    <div class="mb-10">
+        <h2 class="font-cinzel text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <span>💡</span> Ideas & Roadmap ({{ results.ideas|length }})
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for idea in results.ideas %}
+            <a href="/ideas/{{ idea.slug }}/" class="cyber-card p-5 group block flex flex-col justify-between hover:border-purple-400/60 transition-all">
+                <div>
+                    <span class="text-[10px] font-mono text-purple-400 uppercase">Stage: {{ idea.get_stage_display }}</span>
+                    <h3 class="font-cinzel text-lg font-bold text-white mt-1 group-hover:text-purple-300 transition-colors">{{ idea.title }}</h3>
+                    <p class="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">{{ idea.short_description }}</p>
+                </div>
+                <div class="pt-4 flex items-center justify-between text-xs text-purple-300 font-mono">
+                    <span class="text-[10px] text-slate-500">{{ idea.tags|default:"" }}</span>
+                    <span>Roadmap Node →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Events Results -->
+    {% if results.events %}
+    <div class="mb-10">
+        <h2 class="font-cinzel text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <span>📅</span> Events & Campaigns ({{ results.events|length }})
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for event in results.events %}
+            <a href="/events/{{ event.slug }}/" class="cyber-card p-5 group block flex flex-col justify-between hover:border-purple-400/60 transition-all">
+                <div>
+                    <span class="text-[10px] font-mono text-purple-400 uppercase">{{ event.date|date:"F j, Y" }}</span>
+                    <h3 class="font-cinzel text-lg font-bold text-white mt-1 group-hover:text-purple-300 transition-colors">{{ event.name }}</h3>
+                    <p class="text-xs text-slate-400 mt-1 font-mono">{{ event.location }}</p>
+                    <p class="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">{{ event.description }}</p>
+                </div>
+                <div class="pt-4 flex items-center justify-between text-xs text-purple-300 font-mono">
+                    <span class="text-[10px] text-slate-500">{{ event.get_status_display }}</span>
+                    <span>Event Details →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Albums Results -->
+    {% if results.albums %}
+    <div class="mb-10">
+        <h2 class="font-cinzel text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <span>📸</span> Memories & Digital Museum ({{ results.albums|length }})
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {% for album in results.albums %}
+            <a href="/memories/{{ album.slug }}/" class="cyber-card p-5 group block flex flex-col justify-between hover:border-purple-400/60 transition-all">
+                <div>
+                    <span class="text-[10px] font-mono text-purple-400 uppercase">{{ album.year }} • {{ album.get_category_display }}</span>
+                    <h3 class="font-cinzel text-lg font-bold text-white mt-1 group-hover:text-purple-300 transition-colors">{{ album.title }}</h3>
+                    <p class="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">{{ album.description }}</p>
+                </div>
+                <div class="pt-4 flex items-center justify-between text-xs text-purple-300 font-mono">
+                    <span>Open Archive Album →</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if total_count == 0 %}
+    <div class="cyber-card p-16 text-center text-slate-400 font-mono text-xs">
+        No public results found matching "{{ query }}". Try searching for technologies (e.g., PyTorch, ROS), topics, or event names.
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="cyber-card p-12 text-center text-slate-400 font-mono text-xs">
+        Type a query above or press <kbd class="px-2 py-1 rounded bg-purple-950/60 border border-purple-500/40 text-purple-300">Ctrl + K</kbd> anywhere on the site for instant interactive suggestions.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

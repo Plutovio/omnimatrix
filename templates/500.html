@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}500 - Server Error | Omnimatrix{% endblock %}
+{% block content %}
+<div class="min-h-[75vh] flex items-center justify-center px-4">
+    <div class="text-center max-w-lg glass-card p-10 md:p-14 rounded-3xl border border-red-500/40">
+        <div class="font-mono text-8xl font-black mb-4 tracking-tighter text-red-500">500</div>
+        <h1 class="text-3xl font-bold mb-4 text-white">System Malfunction</h1>
+        <p class="text-dark-text mb-8 text-sm leading-relaxed">An internal server anomaly occurred. Our engineers and automated monitoring have been notified.</p>
+        <a href="/" class="btn-neon px-8 py-3 text-sm inline-block">Return to Safe Haven →</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'emails/base_email.html' %}
+{% block content %}
+<h2>Registration Confirmed!</h2>
+<p>Hello {{ registration.name }},</p>
+
+<p>You have successfully registered for <strong>{{ event.name }}</strong>!</p>
+
+<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #3b1d60; border-radius: 8px; padding: 16px; margin: 20px 0;">
+    <p style="margin: 4px 0;"><strong>Event:</strong> {{ event.name }}</p>
+    <p style="margin: 4px 0;"><strong>Date:</strong> {{ event.date|date:"F j, Y" }}{% if event.end_date %} - {{ event.end_date|date:"F j, Y" }}{% endif %}</p>
+    <p style="margin: 4px 0;"><strong>Location:</strong> {{ event.location }}</p>
+    <p style="margin: 4px 0;"><strong>Status:</strong> 
+        <span class="badge" style="{% if registration.status == 'waitlisted' %}background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; color: #fbbf24;{% else %}background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #34d399;{% endif %}">
+            {{ registration.get_status_display }}
+        </span>
+    </p>
+    {% if registration.status == 'waitlisted' %}
+    <p style="margin: 8px 0 0 0; font-size: 12px; color: #fbbf24;">You are on the waitlist. If a confirmed spot opens up, you will be automatically promoted and notified via email.</p>
+    {% endif %}
+</div>
+
+<p>We look forward to seeing you there!</p>
+
+<p style="text-align: center;">
+    <a href="{{ site_url }}/events/{{ event.slug }}/" class="cta-btn">View Event Details →</a>
+</p>
+
+<p>Cheers,<br><strong>Omnimatrix Events Team</strong></p>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Ideas & Roadmap{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="mb-12 animate-on-scroll">
+        <div class="section-label mb-3">// ROADMAP</div>
+        <h1 class="text-5xl font-black mb-4">What We're <span class="neon-text-blue">Building Next</span></h1>
+        <p class="text-dark-text text-xl">Our living roadmap — ideas being explored, problems being solved, and futures being built.</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="glass-card rounded-2xl p-6 mb-10 animate-on-scroll">
+        <form method="get" class="flex flex-wrap gap-4 items-end">
+            <div>
+                <label class="block text-xs font-mono text-dark-text mb-2">TYPE</label>
+                <select name="type" class="px-4 py-2 rounded-lg text-sm border border-dark-border focus:border-neon-green focus:outline-none" style="background:#0a0a0f">
+                    <option value="">All Types</option>
+                    {% for t in types %}
+                    <option value="{{ t.slug }}" {% if selected_type == t.slug %}selected{% endif %}>{{ t.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-mono text-dark-text mb-2">STAGE</label>
+                <select name="stage" class="px-4 py-2 rounded-lg text-sm border border-dark-border focus:border-neon-green focus:outline-none" style="background:#0a0a0f">
+                    <option value="">All Stages</option>
+                    {% for val, label in stage_choices %}
+                    <option value="{{ val }}" {% if selected_stage == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn-neon text-sm px-6 py-2">Filter</button>
+            {% if selected_type or selected_stage %}<a href="/ideas/" class="btn-outline text-sm px-4 py-2">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    <!-- Stage legend -->
+    <div class="flex flex-wrap gap-3 mb-10">
+        {% for val, label in stage_choices %}
+        <span class="text-xs px-3 py-1 rounded-full border font-mono
+            {% if val == 'idea' %}border-gray-600 text-gray-400
+            {% elif val == 'research' %}border-blue-600 text-blue-400
+            {% elif val == 'prototype' %}border-yellow-600 text-yellow-400
+            {% elif val == 'development' %}border-orange-600 text-orange-400
+            {% else %}badge-completed{% endif %}">
+            {{ label }}
+        </span>
+        {% endfor %}
+    </div>
+
+    <!-- Ideas grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for idea in ideas %}
+        <a href="/ideas/{{ idea.slug }}/" class="glass-card rounded-2xl p-6 group cursor-pointer block animate-on-scroll">
+            <div class="flex items-start justify-between mb-4">
+                <div>
+                    {% if idea.idea_type %}
+                    <div class="text-xs font-mono text-dark-text mb-2">{{ idea.idea_type.name }}</div>
+                    {% endif %}
+                    <h3 class="font-bold text-xl group-hover:text-neon-blue transition-colors">{{ idea.title }}</h3>
+                </div>
+            </div>
+            <!-- Stage bar -->
+            <div class="mb-4">
+                <div class="flex items-center gap-1 mb-2">
+                    {% for s_val, s_label in stage_choices %}
+                    <div class="h-1.5 flex-1 rounded-full
+                        {% if idea.get_stage_index >= forloop.counter0 %}
+                            {% if idea.stage == 'completed' %}bg-purple-500
+                            {% elif idea.stage == 'development' %}bg-orange-500
+                            {% elif idea.stage == 'prototype' %}bg-yellow-500
+                            {% elif idea.stage == 'research' %}bg-blue-500
+                            {% else %}bg-gray-400{% endif %}
+                        {% else %}bg-dark-border{% endif %}"></div>
+                    {% endfor %}
+                </div>
+                <span class="text-xs font-mono
+                    {% if idea.stage == 'idea' %}text-gray-400
+                    {% elif idea.stage == 'research' %}text-blue-400
+                    {% elif idea.stage == 'prototype' %}text-yellow-400
+                    {% elif idea.stage == 'development' %}text-orange-400
+                    {% else %}text-purple-400{% endif %}">
+                    {{ idea.get_stage_display }}
+                </span>
+            </div>
+            <p class="text-dark-text text-sm leading-relaxed">{{ idea.short_description }}</p>
+            {% if idea.linked_project %}
+            <div class="mt-4 text-xs neon-text-green font-mono">✓ Realized as: {{ idea.linked_project.name }}</div>
+            {% endif %}
+        </a>
+        {% empty %}
+        <div class="col-span-3 text-center py-20">
+            <div class="text-6xl mb-4">💡</div>
+            <p class="text-dark-text text-xl">No ideas matching your filters. <a href="/ideas/" class="neon-text-green">Clear filters</a></p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

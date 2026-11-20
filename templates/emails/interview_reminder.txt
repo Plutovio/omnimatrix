@@ -1,0 +1,16 @@
+Hello {{ first_name }},
+
+This is a reminder that your technical interview discussion with Omnimatrix is scheduled for {{ timing_label }}.
+
+Interview Details:
+Date & Time: {{ slot_date_str }} • {{ slot_time_str }} (IST)
+Location / Link: {{ slot.location_or_link }}
+{% if reviewer_name %}Reviewer: {{ reviewer_name }}{% endif %}
+
+{% if booking_link %}
+Reschedule link: {{ booking_link }}
+{% endif %}
+
+Best regards,
+Omnimatrix Recruitment Committee
+{{ site_url }}
