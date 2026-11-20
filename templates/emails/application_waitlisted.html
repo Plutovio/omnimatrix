@@ -1,0 +1,44 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}Your Omnimatrix application: you're on our waitlist{% endblock %}
+
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #38bdf8; text-transform: uppercase; margin-bottom: 8px;">
+  &gt; APPLICATION STATUS: WAITLISTED
+</p>
+
+<h2 style="font-size: 22px; color: #ffffff; margin-top: 0; margin-bottom: 16px;">
+  Hello {{ first_name }},
+</h2>
+
+<p>
+  Thank you for applying to <strong>Omnimatrix</strong>. We reviewed your application and were impressed by your background and enthusiasm.
+</p>
+
+<p>
+  Due to limited initial interview capacity for this cycle, your application has been placed on our <strong>waitlist</strong>. This means your profile remains under active consideration as slots or team openings evolve over the coming days.
+</p>
+
+{% if update_by_date %}
+<div style="background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 16px; margin: 20px 0; color: #cbd5e1; font-size: 13px; line-height: 1.6;">
+  <strong style="color: #38bdf8;">Expected Timeline:</strong> We will notify you regarding any status updates by <strong>{{ update_by_date }}</strong>.
+</div>
+{% endif %}
+
+{% if application.feedback_message %}
+<div style="background: rgba(25, 245, 139, 0.05); border: 1px solid rgba(25, 245, 139, 0.2); border-radius: 8px; padding: 16px; margin: 20px 0; color: #cbd5e1; font-size: 13px; line-height: 1.6;">
+  <p style="margin: 0 0 6px 0; font-weight: 600; color: #19f58b; font-family: monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;">
+    Note from Reviewers:
+  </p>
+  <p style="margin: 0; color: #e2e8f0; white-space: pre-line;">{{ application.feedback_message }}</p>
+</div>
+{% endif %}
+
+<p style="font-size: 13px; color: #94a3b8; line-height: 1.6;">
+  While we cannot guarantee slot availability, our open workshops, hackathons, and technical talks are open to all students regardless of membership status.
+</p>
+
+<p style="margin-top: 28px; font-size: 13px; color: #94a3b8;">
+  Best regards,<br>
+  <strong style="color: #f1f5f9;">Omnimatrix Recruitment Committee</strong>
+</p>
+{% endblock %}

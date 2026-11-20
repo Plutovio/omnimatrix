@@ -95,6 +95,16 @@
         <div class="footer">
             <p>© Omnimatrix Tech Community • Build What's Next</p>
             <p><a href="{{ site_url }}" style="color: #a855f7; text-decoration: none;">Visit Omnimatrix Club Portal</a></p>
+            {% if is_non_essential and unsubscribe_url %}
+            <p style="margin-top: 10px; color: #64748b; font-size: 10px;">
+                You are receiving this update because you registered with Omnimatrix.
+                <a href="{{ unsubscribe_url }}" style="color: #94a3b8; text-decoration: underline;">Unsubscribe from community updates</a>.
+            </p>
+            {% else %}
+            <p style="margin-top: 10px; color: #64748b; font-size: 10px;">
+                <em>Why am I getting this?</em> You are receiving this transactional email regarding your direct Omnimatrix application, interview booking, or club account.
+            </p>
+            {% endif %}
         </div>
     </div>
 </body>

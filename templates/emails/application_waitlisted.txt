@@ -1,0 +1,17 @@
+Hello {{ first_name }},
+
+Thank you for applying to Omnimatrix. We reviewed your application and were impressed by your background and enthusiasm.
+
+Due to limited initial interview capacity for this cycle, your application has been placed on our waitlist. Your profile remains under active consideration as slots or openings evolve.
+{% if update_by_date %}
+Expected Timeline: We will notify you regarding any status updates by {{ update_by_date }}.
+{% endif %}
+{% if application.feedback_message %}
+Note from Reviewers:
+{{ application.feedback_message }}
+{% endif %}
+While we cannot guarantee slot availability, our open workshops, hackathons, and technical talks are open to all students regardless of membership status.
+
+Best regards,
+Omnimatrix Recruitment Committee
+{{ site_url }}

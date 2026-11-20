@@ -1,0 +1,21 @@
+Hello {{ application.name }},
+
+Thank you for submitting your application to join Omnimatrix! Your application has been logged into our system.
+{% if verification_link %}
+Please verify your email address to ensure you receive interview updates:
+{{ verification_link }}
+(Link expires in 3 days)
+{% endif %}
+Application Details:
+- Academic Year: {{ application.get_year_display }}
+- Branch: {{ application.get_branch_display }}
+{% if application.skills %}
+- Skills / Interests: {{ application.skills }}
+{% endif %}
+- Submission Date: {{ application.submitted_at|date:"F j, Y, g:i a" }}
+
+Our team reviews all incoming applications on a rolling basis. You will receive notifications as your application status progresses.
+
+Welcome to the gateway,
+Omnimatrix Core Team
+{{ site_url }}

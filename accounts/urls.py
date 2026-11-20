@@ -7,9 +7,14 @@ app_name = 'accounts'
 
 urlpatterns = [
     path('login/', views.login_view, name='login'),
+    path('otp-verify/', views.otp_verify_view, name='otp_verify'),
+    path('otp-setup/', views.otp_setup_view, name='otp_setup'),
+    path('webhooks/brevo/', views.brevo_webhook, name='brevo_webhook'),
+    path('email/unsubscribe/<str:token>/', views.unsubscribe_view, name='unsubscribe'),
     path('logout/', views.logout_view, name='logout'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('admin-portal/', admin_portal.portal_view, name='admin_portal'),
+    path('admin-portal/health/', admin_portal.health_check_view, name='admin_portal_health'),
     path('portal/', views.portal_redirect, name='portal'),
     path('change-password/', views.change_password, name='change_password'),
     path('password-reset/', auth_views.PasswordResetView.as_view(

@@ -1,10 +1,10 @@
+import hashlib
 import logging
 from datetime import datetime
+from datetime import timezone as dt_timezone
 from django.conf import settings
 from django.core.signing import TimestampSigner
-from django.urls import reverse
 from django.utils import timezone
-from datetime import timezone as dt_timezone
 
 from core.services import send_templated_email
 from core.models import SiteConfig
@@ -17,6 +17,12 @@ def generate_booking_token(application):
     """Generates a secure signed token valid for 7 days for interview booking."""
     signer = TimestampSigner()
     return signer.sign(str(application.id))
+
+
+def generate_verification_token(application):
+    """Generates a secure signed token valid for 3 days for email verification."""
+    signer = TimestampSigner()
+    return signer.sign(f"verify:{application.id}")
 
 
 def get_reviewer_display_name(reviewer_profile):
@@ -37,8 +43,15 @@ def build_booking_link(application):
     return f"{site_url}/apply/interview/book/{token}/"
 
 
+def build_verification_link(application):
+    """Constructs the full absolute verification link for an applicant."""
+    site_url = getattr(settings, 'SITE_URL', 'http://127.0.0.1:8008').rstrip('/')
+    token = generate_verification_token(application)
+    return f"{site_url}/apply/verify-email/{token}/"
+
+
 def build_ics_data(slot, application, host='omnimatrix.club'):
-    """Generates RFC 5545 compliant .ics calendar content in UTC."""
+    """Generates RFC 5545 compliant .ics calendar content in UTC with CRLF."""
     dt_start = slot.start_time.astimezone(dt_timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     dt_end = slot.end_time.astimezone(dt_timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     now_str = timezone.now().astimezone(dt_timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -76,22 +89,26 @@ def build_ics_data(slot, application, host='omnimatrix.club'):
 def send_application_status_email(application, old_status=None, send_email=True):
     """
     Central dispatcher for application status change emails.
-    Called by both Django Admin and Admin Portal.
+    Called by change_status() and admin actions.
     """
     if not send_email:
-        logger.info(f"Email suppressed by reviewer for application {application.id} ({application.status})")
-        return 'suppressed'
+        logger.info(f"Email suppressed for application #{application.id} ({application.status})")
+        return 'skipped_suppressed'
 
     if not application.email:
-        logger.warning(f"Application {application.id} has no email address. Skipping status email.")
+        logger.warning(f"Application #{application.id} has no email address. Skipping status email.")
         return 'skipped_no_email'
+
+    if getattr(application, 'email_status', 'ok') in ('bounced', 'complained'):
+        logger.warning(f"Application #{application.id} email {application.email} is {application.email_status}. Skipping.")
+        return 'skipped_bounced'
 
     if old_status is not None and old_status == application.status:
         return 'skipped_no_change'
 
     first_name = application.name.split()[0] if application.name else 'Candidate'
     status_time = application.status_changed_at if hasattr(application, 'status_changed_at') and application.status_changed_at else timezone.now()
-    changed_epoch = f"{int(status_time.timestamp())}_{getattr(status_time, 'microsecond', 0)}"
+    epoch = f"{int(status_time.timestamp())}_{getattr(status_time, 'microsecond', 0)}"
 
     if application.status == 'shortlisted':
         return send_interview_invite(application)
@@ -118,7 +135,7 @@ def send_application_status_email(application, old_status=None, send_email=True)
             'contact_email': contact_email,
         }
 
-        dedup_key = f"application_status:{application.id}:accepted:{changed_epoch}"
+        dedup_key = f"status:{application.id}:accepted:{epoch}"
         sent = send_templated_email(
             recipient=application.email,
             subject="Welcome to Omnimatrix 🎉",
@@ -129,14 +146,32 @@ def send_application_status_email(application, old_status=None, send_email=True)
             dedup_key=dedup_key,
             application=application,
         )
-        return 'sent' if sent else 'skipped_duplicate'
+        return 'queued' if sent else 'skipped_duplicate'
+
+    elif application.status == 'waitlisted':
+        context = {
+            'first_name': first_name,
+            'application': application,
+        }
+        dedup_key = f"status:{application.id}:waitlisted:{epoch}"
+        sent = send_templated_email(
+            recipient=application.email,
+            subject="Your Omnimatrix application: you're on our waitlist",
+            html_template="emails/application_waitlisted.html",
+            text_template="emails/application_waitlisted.txt",
+            context=context,
+            email_type='application_status',
+            dedup_key=dedup_key,
+            application=application,
+        )
+        return 'queued' if sent else 'skipped_duplicate'
 
     elif application.status == 'rejected':
         context = {
             'first_name': first_name,
             'application': application,
         }
-        dedup_key = f"application_status:{application.id}:rejected:{changed_epoch}"
+        dedup_key = f"status:{application.id}:rejected:{epoch}"
         sent = send_templated_email(
             recipient=application.email,
             subject="Your Omnimatrix application: update",
@@ -147,7 +182,7 @@ def send_application_status_email(application, old_status=None, send_email=True)
             dedup_key=dedup_key,
             application=application,
         )
-        return 'sent' if sent else 'skipped_duplicate'
+        return 'queued' if sent else 'skipped_duplicate'
 
     elif application.status == 'reviewed':
         if not getattr(settings, 'SEND_REVIEWED_EMAIL', True):
@@ -157,7 +192,7 @@ def send_application_status_email(application, old_status=None, send_email=True)
             'first_name': first_name,
             'application': application,
         }
-        dedup_key = f"application_status:{application.id}:reviewed:{changed_epoch}"
+        dedup_key = f"status:{application.id}:reviewed:{epoch}"
         sent = send_templated_email(
             recipient=application.email,
             subject="Omnimatrix Application: Under Review",
@@ -168,7 +203,7 @@ def send_application_status_email(application, old_status=None, send_email=True)
             dedup_key=dedup_key,
             application=application,
         )
-        return 'sent' if sent else 'skipped_duplicate'
+        return 'queued' if sent else 'skipped_duplicate'
 
     return 'skipped'
 
@@ -178,15 +213,19 @@ def send_interview_invite(application, resend=False):
     if not application.email:
         return 'skipped_no_email'
 
+    if getattr(application, 'email_status', 'ok') in ('bounced', 'complained'):
+        return 'skipped_bounced'
+
     first_name = application.name.split()[0] if application.name else 'Candidate'
     booking_link = build_booking_link(application)
+    status_time = application.status_changed_at if hasattr(application, 'status_changed_at') and application.status_changed_at else timezone.now()
+    epoch = f"{int(status_time.timestamp())}_{getattr(status_time, 'microsecond', 0)}"
 
     if resend:
-        now_t = timezone.now()
-        dedup_key = f"invite:{application.id}:resend_{int(now_t.timestamp())}_{now_t.microsecond}"
+        now_epoch = int(timezone.now().timestamp())
+        dedup_key = f"invite:{application.id}:{epoch}:resend:{now_epoch}"
     else:
-        status_time = application.status_changed_at if hasattr(application, 'status_changed_at') and application.status_changed_at else timezone.now()
-        dedup_key = f"invite:{application.id}:{int(status_time.timestamp())}_{getattr(status_time, 'microsecond', 0)}"
+        dedup_key = f"invite:{application.id}:{epoch}"
 
     context = {
         'first_name': first_name,
@@ -204,13 +243,16 @@ def send_interview_invite(application, resend=False):
         dedup_key=dedup_key,
         application=application,
     )
-    return 'sent' if sent else 'skipped_duplicate'
+    return 'queued' if sent else 'skipped_duplicate'
 
 
-def send_interview_confirmation(application, slot, is_reschedule=False, old_slot=None):
+def send_interview_confirmation(application, slot, rescheduled_from=None):
     """Sends interview slot booking or rescheduling confirmation with an attached .ics invite."""
     if not application or not application.email:
         return 'skipped_no_email'
+
+    if getattr(application, 'email_status', 'ok') in ('bounced', 'complained'):
+        return 'skipped_bounced'
 
     first_name = application.name.split()[0] if application.name else 'Candidate'
     local_start = timezone.localtime(slot.start_time)
@@ -219,10 +261,11 @@ def send_interview_confirmation(application, slot, is_reschedule=False, old_slot
     slot_date_str = local_start.strftime("%A, %B %d, %Y")
     slot_time_str = f"{local_start.strftime('%I:%M %p')} - {local_end.strftime('%I:%M %p')}"
 
+    is_reschedule = rescheduled_from is not None
     old_slot_time = None
-    if is_reschedule and old_slot:
-        old_start = timezone.localtime(old_slot.start_time)
-        old_end = timezone.localtime(old_slot.end_time)
+    if is_reschedule and rescheduled_from:
+        old_start = timezone.localtime(rescheduled_from.start_time)
+        old_end = timezone.localtime(rescheduled_from.end_time)
         old_slot_time = f"{old_start.strftime('%A, %b %d')} • {old_start.strftime('%I:%M %p')} - {old_end.strftime('%I:%M %p')}"
 
     token = generate_booking_token(application)
@@ -266,14 +309,17 @@ def send_interview_confirmation(application, slot, is_reschedule=False, old_slot
     )
 
     # Trigger reviewer notification
-    send_interview_reviewer_notification(slot, event_key, old_slot=old_slot)
-    return 'sent' if sent else 'skipped_duplicate'
+    send_interview_reviewer_notification(slot, event_key, old_slot=rescheduled_from)
+    return 'queued' if sent else 'skipped_duplicate'
 
 
 def send_interview_cancellation(application, slot, cancelled_by='staff'):
-    """Sends interview cancellation confirmation to candidate."""
+    """Sends interview cancellation notification to candidate and reviewer."""
     if not application or not application.email:
         return 'skipped_no_email'
+
+    if getattr(application, 'email_status', 'ok') in ('bounced', 'complained'):
+        return 'skipped_bounced'
 
     first_name = application.name.split()[0] if application.name else 'Candidate'
     local_start = timezone.localtime(slot.start_time)
@@ -309,14 +355,13 @@ def send_interview_cancellation(application, slot, cancelled_by='staff'):
         application=application,
     )
 
-    if cancelled_by == 'candidate':
+    if cancelled_by != 'staff':
         send_interview_reviewer_notification(slot, 'cancelled')
-
-    return 'sent' if sent else 'skipped_duplicate'
+    return 'queued' if sent else 'skipped_duplicate'
 
 
 def send_interview_reviewer_notification(slot, event, old_slot=None):
-    """Notifies the assigned reviewer (or all core team leads/reviewers) about slot changes."""
+    """Notifies the assigned reviewer or lead reviewers of slot changes."""
     recipients = []
     reviewer_name = None
 
@@ -381,4 +426,80 @@ def send_interview_reviewer_notification(slot, event, old_slot=None):
             application=app,
         )
 
-    return 'sent'
+    return 'queued'
+
+
+def send_interview_reminder(slot, window):
+    """
+    Sends interview reminder to the applicant (24h or 1h before start).
+    Idempotent per slot and window.
+    """
+    app = slot.application
+    if not app or not app.email:
+        return 'skipped_no_email'
+
+    if getattr(app, 'email_status', 'ok') in ('bounced', 'complained'):
+        return 'skipped_bounced'
+
+    local_start = timezone.localtime(slot.start_time)
+    local_end = timezone.localtime(slot.end_time)
+    first_name = app.name.split()[0] if app.name else 'Candidate'
+
+    dedup_key = f"reminder:{slot.id}:{window}"
+    subject = f"Reminder: Your Omnimatrix interview is in {window} ({local_start.strftime('%I:%M %p')})"
+
+    context = {
+        'first_name': first_name,
+        'application': app,
+        'slot': slot,
+        'window': window,
+        'slot_date_str': local_start.strftime("%A, %B %d, %Y"),
+        'slot_time_str': f"{local_start.strftime('%I:%M %p')} - {local_end.strftime('%I:%M %p')}",
+        'location_or_link': slot.location_or_link,
+        'reviewer_name': get_reviewer_display_name(slot.reviewer),
+    }
+
+    sent = send_templated_email(
+        recipient=app.email,
+        subject=subject,
+        html_template="emails/interview_reminder.html",
+        text_template="emails/interview_reminder.txt",
+        context=context,
+        email_type='interview_reminder',
+        dedup_key=dedup_key,
+        application=app,
+    )
+    return 'queued' if sent else 'skipped_duplicate'
+
+
+def send_verification_email(application):
+    """
+    Sends verification link merged with application receipt confirmation.
+    """
+    if not application.email:
+        return 'skipped_no_email'
+
+    if getattr(application, 'email_status', 'ok') in ('bounced', 'complained'):
+        return 'skipped_bounced'
+
+    email_hash = hashlib.sha256(application.email.lower().strip().encode('utf-8')).hexdigest()[:12]
+    dedup_key = f"verify:{application.id}:{email_hash}"
+    verification_link = build_verification_link(application)
+
+    context = {
+        'application': application,
+        'first_name': application.name.split()[0] if application.name else 'Candidate',
+        'verification_link': verification_link,
+    }
+
+    sent = send_templated_email(
+        recipient=application.email,
+        subject="Omnimatrix Application Received & Verify Email",
+        html_template="emails/application_confirmation.html",
+        text_template="emails/application_confirmation.txt",
+        context=context,
+        email_type='verification',
+        dedup_key=dedup_key,
+        application=application,
+    )
+    return 'queued' if sent else 'skipped_duplicate'

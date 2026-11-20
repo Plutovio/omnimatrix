@@ -18,6 +18,15 @@
   We received a remarkably large volume of outstanding applications for this cohort, and due to current team and mentor capacity limits, we are unable to offer you an interview or membership spot at this time.
 </p>
 
+{% if application.feedback_message %}
+<div style="background: rgba(25, 245, 139, 0.05); border: 1px solid rgba(25, 245, 139, 0.2); border-radius: 8px; padding: 16px; margin: 20px 0; color: #cbd5e1; font-size: 13px; line-height: 1.6;">
+  <p style="margin: 0 0 6px 0; font-weight: 600; color: #19f58b; font-family: monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;">
+    Feedback from Reviewers:
+  </p>
+  <p style="margin: 0; color: #e2e8f0; white-space: pre-line;">{{ application.feedback_message }}</p>
+</div>
+{% endif %}
+
 <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid #3b1d60; border-radius: 8px; padding: 18px; margin: 20px 0; color: #cbd5e1; font-size: 13px; line-height: 1.6;">
   <p style="margin: 0 0 10px 0; font-weight: 600; color: #ffffff;">
     Stay connected and keep building:

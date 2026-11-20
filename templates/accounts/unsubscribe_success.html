@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Unsubscribed Successfully | Omnimatrix{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+    <div class="w-full max-w-md glass-card p-8 md:p-10 rounded-3xl border border-emerald-500/30 animate-fade-in text-center">
+        <div class="text-5xl mb-4">✅</div>
+        <h1 class="text-2xl font-black text-white font-cinzel tracking-wider mb-2">UNSUBSCRIBED</h1>
+        <p class="text-xs text-slate-300 font-mono mb-6">
+            <strong class="text-neon-green">{{ email }}</strong> has been unsubscribed from community announcements and event reminders.
+        </p>
+        <p class="text-[11px] text-slate-400 font-mono mb-8">
+            Your preferences have been updated immediately.
+        </p>
+        <a href="/" class="btn-pill-primary px-8 py-3 text-xs font-mono">Return to Home →</a>
+    </div>
+</div>
+{% endblock %}

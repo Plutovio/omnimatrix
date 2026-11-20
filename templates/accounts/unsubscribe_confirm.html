@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Unsubscribe from Omnimatrix Updates{% endblock %}
+
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+    <div class="w-full max-w-md glass-card p-8 md:p-10 rounded-3xl border border-purple-500/30 animate-fade-in text-center">
+        <div class="text-5xl mb-4">🔕</div>
+        <h1 class="text-2xl font-black text-white font-cinzel tracking-wider mb-2">EMAIL PREFERENCES</h1>
+        <p class="text-xs text-slate-300 font-mono mb-6">
+            Address: <strong class="text-white">{{ email }}</strong>
+        </p>
+
+        {% if is_suppressed %}
+        <div class="p-4 rounded-xl bg-purple-950/40 border border-purple-900/40 text-xs font-mono text-purple-300 mb-6">
+            ✓ This address is already unsubscribed from non-essential community announcements and event reminders.
+        </div>
+        <a href="/" class="btn-pill-primary px-6 py-2.5 text-xs font-mono">Return Home →</a>
+        {% else %}
+        <p class="text-xs text-slate-400 font-mono mb-6 leading-relaxed">
+            Clicking confirm will stop all non-essential newsletters, event broadcasts, and idea updates sent to this address. (Transactional application & interview notifications are exempt).
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn-pill-primary w-full justify-center !py-3 !text-xs font-mono tracking-wider">
+                CONFIRM UNSUBSCRIBE
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
