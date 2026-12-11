@@ -1,11 +1,13 @@
 import os
 from pathlib import Path
+from urllib.parse import urlparse, parse_qs, unquote
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Load environment variables from .env if present
+# Load environment variables from .env and .env.local if present
 load_dotenv(BASE_DIR / '.env')
+load_dotenv(BASE_DIR / '.env.local')
 
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-omnimatrix-dev-key-change-in-production-xyz')
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
@@ -73,26 +75,50 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'omnimatrix.wsgi.application'
 
-# Configurable Database: SQLite for development, PostgreSQL-ready for production
-db_engine = os.environ.get('DB_ENGINE', 'django.db.backends.sqlite3')
-if 'sqlite' in db_engine:
+# Configurable Database: DATABASE_URL (Neon/Render), DB_* Postgres, or SQLite fallback
+database_url = os.environ.get('DATABASE_URL', '').strip()
+if database_url:
+    parsed_db = urlparse(database_url)
+    query_params = parse_qs(parsed_db.query)
+    sslmode = query_params.get('sslmode', [None])[0]
+    db_options = {}
+    if sslmode:
+        db_options['sslmode'] = sslmode
+    elif parsed_db.hostname and 'neon.tech' in parsed_db.hostname:
+        db_options['sslmode'] = 'require'
+
     DATABASES = {
         'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / os.environ.get('DB_NAME', 'db.sqlite3'),
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': unquote(parsed_db.path.lstrip('/')) or 'neondb',
+            'USER': unquote(parsed_db.username or ''),
+            'PASSWORD': unquote(parsed_db.password or ''),
+            'HOST': parsed_db.hostname or 'localhost',
+            'PORT': str(parsed_db.port or 5432),
+            'CONN_MAX_AGE': 60,
+            'OPTIONS': db_options,
         }
     }
 else:
-    DATABASES = {
-        'default': {
-            'ENGINE': db_engine,
-            'NAME': os.environ.get('DB_NAME', 'omnimatrix'),
-            'USER': os.environ.get('DB_USER', 'omnimatrix_user'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-            'HOST': os.environ.get('DB_HOST', 'localhost'),
-            'PORT': os.environ.get('DB_PORT', '5432'),
+    db_engine = os.environ.get('DB_ENGINE', 'django.db.backends.sqlite3')
+    if 'sqlite' in db_engine:
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': BASE_DIR / os.environ.get('DB_NAME', 'db.sqlite3'),
+            }
         }
-    }
+    else:
+        DATABASES = {
+            'default': {
+                'ENGINE': db_engine,
+                'NAME': os.environ.get('DB_NAME', 'omnimatrix'),
+                'USER': os.environ.get('DB_USER', 'omnimatrix_user'),
+                'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+                'HOST': os.environ.get('DB_HOST', 'localhost'),
+                'PORT': os.environ.get('DB_PORT', '5432'),
+            }
+        }
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
