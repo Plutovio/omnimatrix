@@ -79,10 +79,23 @@
             background-image: 
                 radial-gradient(circle at 50% 0%, rgba(25, 245, 139, 0.12) 0%, transparent 60%),
                 radial-gradient(circle at 100% 50%, rgba(25, 245, 139, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 0% 85%, rgba(25, 245, 139, 0.04) 0%, transparent 45%),
                 linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+            background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
             background-attachment: fixed;
+        }
+
+        /* Global Empty-Background Film Grain / Noise Texture */
+        .matrix-noise-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.055;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 200px 200px;
         }
 
         /* Glassmorphism Surface Panels */
@@ -375,6 +388,8 @@
     {% block extra_head %}{% endblock %}
 </head>
 <body class="min-h-screen text-zinc-100 selection:bg-emerald-600 selection:text-black">
+<div class="matrix-noise-bg" aria-hidden="true"></div>
+<canvas id="matrix-network-bg" class="fixed inset-0 pointer-events-none" style="z-index: -1;" aria-hidden="true"></canvas>
 
 <!-- Header Navbar: Dynamic Blur on Scroll -->
 <header id="main-navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
@@ -795,6 +810,92 @@ function closeLightbox() {
         lb.classList.remove('flex');
     }
 }
+
+// Interconnected Network Lines Background Pattern
+(function initMatrixNetworkBg() {
+    const canvas = document.getElementById('matrix-network-bg');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 0;
+    let height = 0;
+    let nodes = [];
+    const maxDist = 180;
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const targetCount = Math.max(24, Math.min(55, Math.floor((width * height) / 28000)));
+        nodes = Array.from({ length: targetCount }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.35,
+            vy: (Math.random() - 0.5) * 0.35,
+            r: Math.random() * 1.2 + 1.1
+        }));
+    }
+
+    function drawFrame() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < nodes.length; i++) {
+            const a = nodes[i];
+            if (!prefersReducedMotion) {
+                a.x += a.vx;
+                a.y += a.vy;
+                if (a.x < 0 || a.x > width) a.vx *= -1;
+                if (a.y < 0 || a.y > height) a.vy *= -1;
+            }
+
+            for (let j = i + 1; j < nodes.length; j++) {
+                const b = nodes[j];
+                const dx = a.x - b.x;
+                const dy = a.y - b.y;
+                const distSq = dx * dx + dy * dy;
+                if (distSq < maxDist * maxDist) {
+                    const dist = Math.sqrt(distSq);
+                    const alpha = (1 - dist / maxDist) * 0.22;
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                    ctx.strokeStyle = `rgba(25, 245, 139, ${alpha.toFixed(3)})`;
+                    ctx.lineWidth = 0.9;
+                    ctx.stroke();
+                }
+            }
+
+            ctx.beginPath();
+            ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(25, 245, 139, 0.32)';
+            ctx.fill();
+        }
+
+        if (!prefersReducedMotion) {
+            requestAnimationFrame(drawFrame);
+        }
+    }
+
+    resize();
+    drawFrame();
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            resize();
+            if (prefersReducedMotion) drawFrame();
+        }, 150);
+    });
+})();
 </script>
 {% block extra_js %}{% endblock %}
 </body>

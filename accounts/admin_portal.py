@@ -19,6 +19,7 @@ from pathlib import Path
 from projects.models import Project, ProjectCategory
 from ideas.models import Idea, IdeaType, IdeaUpdate, IdeaSubmission
 from events.models import Event, EventType, Competition, CompetitionTeamMember, EventRegistration
+from memories.models import Album, AlbumSection, MediaItem
 from community.models import Division, TeamMember, SkillTrack, SkillLevel
 from applications.models import (
     Application, InterviewSlot, ApplicationStatusChange,
@@ -111,7 +112,9 @@ def portal_view(request):
         'content_contributor': {
             'add_project', 'edit_project',
             'add_idea', 'update_idea_stage', 'add_idea_update',
-            'add_skill_track', 'edit_skill_level'
+            'add_skill_track', 'edit_skill_level',
+            'add_album', 'edit_album', 'delete_album',
+            'add_media_item', 'edit_media_item', 'delete_media_item',
         }
     }
 
@@ -495,6 +498,205 @@ def portal_view(request):
             evt.delete()
             messages.info(request, 'Event deleted.')
             redirect_tab = 'events'
+
+        # ---------------------------------------------------------
+        # MEMORIES (ALBUMS & MEDIA ITEMS) ACTIONS
+        # ---------------------------------------------------------
+        elif action == 'add_album':
+            title = request.POST.get('title', '').strip()
+            category = request.POST.get('category', 'hackathons')
+            description = request.POST.get('description', '').strip()
+            linked_event_id = request.POST.get('linked_event')
+            linked_project_id = request.POST.get('linked_project')
+            try:
+                year = int(request.POST.get('year') or timezone.now().year)
+            except (ValueError, TypeError):
+                year = timezone.now().year
+            try:
+                order = max(0, int(request.POST.get('order') or 0))
+            except (ValueError, TypeError):
+                order = 0
+
+            if title:
+                if category not in dict(Album.CATEGORY_CHOICES):
+                    category = 'hackathons'
+                album = Album.objects.create(
+                    title=title,
+                    slug=get_unique_slug(Album, title),
+                    year=year,
+                    category=category,
+                    description=description,
+                    linked_event=Event.objects.filter(id=linked_event_id).first() if linked_event_id else None,
+                    linked_project=Project.objects.filter(id=linked_project_id).first() if linked_project_id else None,
+                    order=order,
+                )
+                if 'cover_image' in request.FILES:
+                    album.cover_image = request.FILES['cover_image']
+                    album.save()
+                ActivityLog.objects.create(
+                    user=request.user,
+                    action='create',
+                    model_name='Album',
+                    object_id=str(album.id),
+                    object_repr=album.title,
+                    details='Created via Admin Portal'
+                )
+                messages.success(request, f'Memory album "{album.title}" created!')
+            else:
+                messages.error(request, 'Album title is required.')
+            redirect_tab = 'memories'
+
+        elif action == 'edit_album':
+            album_id = request.POST.get('album_id')
+            album = get_object_or_404(Album, id=album_id)
+            album.title = request.POST.get('title', album.title).strip() or album.title
+            category = request.POST.get('category', album.category)
+            if category in dict(Album.CATEGORY_CHOICES):
+                album.category = category
+            album.description = request.POST.get('description', '').strip()
+            try:
+                album.year = int(request.POST.get('year') or album.year)
+            except (ValueError, TypeError):
+                pass
+            try:
+                album.order = max(0, int(request.POST.get('order') or album.order))
+            except (ValueError, TypeError):
+                pass
+            linked_event_id = request.POST.get('linked_event')
+            linked_project_id = request.POST.get('linked_project')
+            album.linked_event = Event.objects.filter(id=linked_event_id).first() if linked_event_id else None
+            album.linked_project = Project.objects.filter(id=linked_project_id).first() if linked_project_id else None
+            if 'cover_image' in request.FILES:
+                album.cover_image = request.FILES['cover_image']
+            album.save()
+            ActivityLog.objects.create(
+                user=request.user,
+                action='edit',
+                model_name='Album',
+                object_id=str(album.id),
+                object_repr=album.title,
+                details='Updated via Admin Portal'
+            )
+            messages.success(request, f'Memory album "{album.title}" updated.')
+            redirect_tab = 'memories'
+
+        elif action == 'delete_album':
+            album_id = request.POST.get('album_id')
+            album = get_object_or_404(Album, id=album_id)
+            title = album.title
+            album.delete()
+            ActivityLog.objects.create(
+                user=request.user,
+                action='delete',
+                model_name='Album',
+                object_id=str(album_id),
+                object_repr=title,
+                details='Deleted via Admin Portal'
+            )
+            messages.info(request, f'Memory album "{title}" deleted.')
+            redirect_tab = 'memories'
+
+        elif action == 'add_media_item':
+            album_id = request.POST.get('album')
+            album = get_object_or_404(Album, id=album_id)
+            media_type = request.POST.get('media_type', 'photo')
+            if media_type not in dict(MediaItem.MEDIA_TYPE_CHOICES):
+                media_type = 'photo'
+            caption = request.POST.get('caption', '').strip()
+            video_url = request.POST.get('video_url', '').strip()
+            date_str = request.POST.get('date', '').strip()
+            featured = request.POST.get('featured') == 'on'
+            try:
+                order = max(0, int(request.POST.get('order') or 0))
+            except (ValueError, TypeError):
+                order = 0
+            item_date = None
+            if date_str:
+                try:
+                    item_date = datetime.strptime(date_str, '%Y-%m-%d').date()
+                except (ValueError, TypeError):
+                    item_date = None
+
+            item = MediaItem.objects.create(
+                album=album,
+                media_type=media_type,
+                video_url=video_url,
+                caption=caption,
+                date=item_date,
+                order=order,
+                featured=featured,
+            )
+            if 'image' in request.FILES:
+                item.image = request.FILES['image']
+            if 'video' in request.FILES:
+                item.video = request.FILES['video']
+            item.save()
+            ActivityLog.objects.create(
+                user=request.user,
+                action='create',
+                model_name='MediaItem',
+                object_id=str(item.id),
+                object_repr=str(item),
+                details='Added memory media item via Admin Portal'
+            )
+            messages.success(request, f'Media item added to "{album.title}".')
+            redirect_tab = 'memories'
+
+        elif action == 'edit_media_item':
+            item_id = request.POST.get('media_id')
+            item = get_object_or_404(MediaItem, id=item_id)
+            album_id = request.POST.get('album')
+            if album_id:
+                item.album = get_object_or_404(Album, id=album_id)
+            media_type = request.POST.get('media_type', item.media_type)
+            if media_type in dict(MediaItem.MEDIA_TYPE_CHOICES):
+                item.media_type = media_type
+            item.caption = request.POST.get('caption', '').strip()
+            item.video_url = request.POST.get('video_url', '').strip()
+            item.featured = request.POST.get('featured') == 'on'
+            date_str = request.POST.get('date', '').strip()
+            if date_str:
+                try:
+                    item.date = datetime.strptime(date_str, '%Y-%m-%d').date()
+                except (ValueError, TypeError):
+                    pass
+            else:
+                item.date = None
+            try:
+                item.order = max(0, int(request.POST.get('order') or item.order))
+            except (ValueError, TypeError):
+                pass
+            if 'image' in request.FILES:
+                item.image = request.FILES['image']
+            if 'video' in request.FILES:
+                item.video = request.FILES['video']
+            item.save()
+            ActivityLog.objects.create(
+                user=request.user,
+                action='edit',
+                model_name='MediaItem',
+                object_id=str(item.id),
+                object_repr=str(item),
+                details='Updated memory media item via Admin Portal'
+            )
+            messages.success(request, 'Memory media item updated.')
+            redirect_tab = 'memories'
+
+        elif action == 'delete_media_item':
+            item_id = request.POST.get('media_id')
+            item = get_object_or_404(MediaItem, id=item_id)
+            repr_str = str(item)
+            item.delete()
+            ActivityLog.objects.create(
+                user=request.user,
+                action='delete',
+                model_name='MediaItem',
+                object_id=str(item_id),
+                object_repr=repr_str,
+                details='Deleted memory media item via Admin Portal'
+            )
+            messages.info(request, 'Memory media item deleted.')
+            redirect_tab = 'memories'
 
         elif action == 'update_registration_status':
             reg_id = request.POST.get('registration_id')
@@ -1368,11 +1570,16 @@ def portal_view(request):
         'outbox_pending': EmailOutbox.objects.filter(status='pending').count(),
         'pitches_new': IdeaSubmission.objects.filter(status='new').count(),
         'team_members': TeamMember.objects.count(),
+        'albums': Album.objects.count(),
+        'media_items': MediaItem.objects.count(),
     }
 
     context = {
         'active_tab': active_tab,
         'counts': counts,
+        'albums': Album.objects.prefetch_related('media_items').select_related('linked_event', 'linked_project').all(),
+        'album_categories': Album.CATEGORY_CHOICES,
+        'media_items': MediaItem.objects.select_related('album').order_by('-id')[:60],
         'profile': profile,
         'is_super': is_super,
         'projects': projects_qs,

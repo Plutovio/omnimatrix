@@ -162,6 +162,9 @@
         <a href="?tab=skills" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'skills' %}active{% endif %}">
             ⚡ Skill Tracks
         </a>
+        <a href="?tab=memories" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'memories' %}active{% endif %}">
+            📸 Memories ({{ counts.albums }})
+        </a>
         <a href="?tab=team" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'team' %}active{% endif %}">
             👥 Team Members ({{ counts.team_members }})
         </a>
@@ -1103,6 +1106,151 @@
                         </tr>
                         {% empty %}
                         <tr><td colspan="6" class="p-8 text-center text-slate-400 font-mono">No team members registered.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ============================================================== -->
+    <!-- TAB: MEMORIES (ALBUMS & MEDIA ITEMS) -->
+    <!-- ============================================================== -->
+    {% if active_tab == 'memories' %}
+    <div class="space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                    <span>📸</span> Memories Archive (Albums &amp; Media)
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Create, edit, or delete memory albums and photo/video items.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openModal('modal-add-media-item')" class="pill-btn-subtle !text-xs !py-2 !px-4">
+                    + Add Photo / Video
+                </button>
+                <button onclick="openModal('modal-add-album')" class="pill-btn-glow !text-xs !py-2 !px-4">
+                    + Add Album
+                </button>
+            </div>
+        </div>
+
+        <!-- Albums Table -->
+        <div class="cyber-card overflow-hidden">
+            <div class="px-4 py-3 border-b border-purple-900/40 bg-purple-950/20 flex items-center justify-between">
+                <h3 class="text-xs font-mono uppercase tracking-wider text-purple-300 font-bold">Memory Albums ({{ counts.albums }})</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Album</th>
+                            <th class="p-3.5">Year &amp; Category</th>
+                            <th class="p-3.5">Media Items</th>
+                            <th class="p-3.5">Linked To</th>
+                            <th class="p-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for album in albums %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5">
+                                <div class="flex items-center gap-3">
+                                    {% if album.cover_image %}
+                                    <img src="{{ album.cover_image.url }}" alt="{{ album.title }}" class="w-10 h-10 rounded-lg object-cover border border-white/10">
+                                    {% else %}
+                                    <div class="w-10 h-10 rounded-lg bg-purple-950/40 border border-purple-500/30 flex items-center justify-center text-base">📷</div>
+                                    {% endif %}
+                                    <div>
+                                        <a href="{% url 'memories:album_detail' album.slug %}" target="_blank" class="font-bold text-white hover:text-neon-green">{{ album.title }}</a>
+                                        <div class="text-[10px] text-slate-400 truncate max-w-xs">{{ album.description|truncatechars:60|default:"No description" }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="p-3.5">
+                                <span class="text-white font-bold">{{ album.year }}</span>
+                                <div class="text-[10px] text-purple-300">{{ album.get_category_display }}</div>
+                            </td>
+                            <td class="p-3.5">{{ album.media_items.count }} items</td>
+                            <td class="p-3.5 text-[10px] text-slate-400">
+                                {% if album.linked_event %}<div>Event: {{ album.linked_event.name }}</div>{% endif %}
+                                {% if album.linked_project %}<div>Project: {{ album.linked_project.name }}</div>{% endif %}
+                                {% if not album.linked_event and not album.linked_project %}—{% endif %}
+                            </td>
+                            <td class="p-3.5 text-right space-x-2">
+                                <button type="button" onclick="openEditAlbumModal('{{ album.id }}', '{{ album.title|escapejs }}', '{{ album.year }}', '{{ album.category }}', '{{ album.description|escapejs }}', '{{ album.order }}', '{{ album.linked_event.id|default:'' }}', '{{ album.linked_project.id|default:'' }}')" class="text-purple-300 hover:text-white underline">Edit</button>
+                                <form method="POST" class="inline" onsubmit="return confirm('Delete album {{ album.title|escapejs }} and all its photos/videos?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_album">
+                                    <input type="hidden" name="album_id" value="{{ album.id }}">
+                                    <input type="hidden" name="active_tab" value="memories">
+                                    <button type="submit" class="text-red-400 hover:underline">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="p-8 text-center text-slate-400 font-mono">No memory albums found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Media Items Table -->
+        <div class="cyber-card overflow-hidden">
+            <div class="px-4 py-3 border-b border-purple-900/40 bg-purple-950/20 flex items-center justify-between">
+                <h3 class="text-xs font-mono uppercase tracking-wider text-purple-300 font-bold">Photos &amp; Videos ({{ counts.media_items }})</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-purple-950/40 text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-900/40">
+                        <tr>
+                            <th class="p-3.5">Preview &amp; Caption</th>
+                            <th class="p-3.5">Album</th>
+                            <th class="p-3.5">Type &amp; Date</th>
+                            <th class="p-3.5">Featured</th>
+                            <th class="p-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-900/20 text-slate-300">
+                        {% for item in media_items %}
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="p-3.5">
+                                <div class="flex items-center gap-3">
+                                    {% if item.image %}
+                                    <img src="{{ item.image.url }}" alt="{{ item.caption }}" class="w-10 h-10 rounded-lg object-cover border border-white/10">
+                                    {% else %}
+                                    <div class="w-10 h-10 rounded-lg bg-purple-950/40 border border-purple-500/30 flex items-center justify-center text-base">🎬</div>
+                                    {% endif %}
+                                    <div class="text-white font-medium">{{ item.caption|default:"(No caption)" }}</div>
+                                </div>
+                            </td>
+                            <td class="p-3.5 text-purple-300">{{ item.album.title }}</td>
+                            <td class="p-3.5">
+                                <span class="uppercase text-[10px] px-2 py-0.5 rounded bg-white/5 border border-white/10">{{ item.get_media_type_display }}</span>
+                                {% if item.date %}<div class="text-[10px] text-slate-400 mt-1">{{ item.date|date:"M d, Y" }}</div>{% endif %}
+                            </td>
+                            <td class="p-3.5">
+                                {% if item.featured %}
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-emerald-950/40 border border-emerald-500/40 text-emerald-300">Featured</span>
+                                {% else %}
+                                <span class="text-slate-500">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-3.5 text-right space-x-2">
+                                <button type="button" onclick="openEditMediaItemModal('{{ item.id }}', '{{ item.album.id }}', '{{ item.media_type }}', '{{ item.caption|escapejs }}', '{{ item.video_url|escapejs }}', '{{ item.date|date:"Y-m-d"|default:"" }}', '{{ item.order }}', '{{ item.featured }}')" class="text-purple-300 hover:text-white underline">Edit</button>
+                                <form method="POST" class="inline" onsubmit="return confirm('Delete this media item?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_media_item">
+                                    <input type="hidden" name="media_id" value="{{ item.id }}">
+                                    <input type="hidden" name="active_tab" value="memories">
+                                    <button type="submit" class="text-red-400 hover:underline">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="p-8 text-center text-slate-400 font-mono">No media items found.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -2446,6 +2594,312 @@
     </div>
 </div>
 
+<!-- Modal: Add Memory Album -->
+<div id="modal-add-album" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Create Memory Album</h3>
+            <button onclick="closeModal('modal-add-album')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_album">
+            <input type="hidden" name="active_tab" value="memories">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Album Title *</label>
+                <input type="text" name="title" required class="cyber-input w-full" placeholder="e.g. Smart India Hackathon 2026">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Year *</label>
+                    <input type="number" name="year" value="2026" required class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Category</label>
+                    <select name="category" class="cyber-input w-full">
+                        {% for val, label in album_categories %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Description</label>
+                <textarea name="description" rows="3" class="cyber-input w-full" placeholder="Highlights and story behind this album..."></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Linked Event</label>
+                    <select name="linked_event" class="cyber-input w-full">
+                        <option value="">— None —</option>
+                        {% for e in events %}
+                        <option value="{{ e.id }}">{{ e.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Linked Project</label>
+                    <select name="linked_project" class="cyber-input w-full">
+                        <option value="">— None —</option>
+                        {% for p in projects %}
+                        <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Cover Image</label>
+                    <input type="file" name="cover_image" accept="image/*" class="cyber-input w-full text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Display Order</label>
+                    <input type="number" name="order" value="0" min="0" class="cyber-input w-full">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-add-album')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Create Album →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Edit Memory Album -->
+<div id="modal-edit-album" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Edit Memory Album</h3>
+            <button onclick="closeModal('modal-edit-album')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit_album">
+            <input type="hidden" name="active_tab" value="memories">
+            <input type="hidden" name="album_id" id="edit-album-id">
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Album Title *</label>
+                <input type="text" name="title" id="edit-album-title" required class="cyber-input w-full">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Year *</label>
+                    <input type="number" name="year" id="edit-album-year" required class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Category</label>
+                    <select name="category" id="edit-album-category" class="cyber-input w-full">
+                        {% for val, label in album_categories %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Description</label>
+                <textarea name="description" id="edit-album-description" rows="3" class="cyber-input w-full"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Linked Event</label>
+                    <select name="linked_event" id="edit-album-event" class="cyber-input w-full">
+                        <option value="">— None —</option>
+                        {% for e in events %}
+                        <option value="{{ e.id }}">{{ e.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Linked Project</label>
+                    <select name="linked_project" id="edit-album-project" class="cyber-input w-full">
+                        <option value="">— None —</option>
+                        {% for p in projects %}
+                        <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Replace Cover Image</label>
+                    <input type="file" name="cover_image" accept="image/*" class="cyber-input w-full text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Display Order</label>
+                    <input type="number" name="order" id="edit-album-order" min="0" class="cyber-input w-full">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-edit-album')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Save Changes →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Add Media Item -->
+<div id="modal-add-media-item" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Add Photo / Video to Memory Album</h3>
+            <button onclick="closeModal('modal-add-media-item')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_media_item">
+            <input type="hidden" name="active_tab" value="memories">
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Album *</label>
+                    <select name="album" required class="cyber-input w-full">
+                        {% for album in albums %}
+                        <option value="{{ album.id }}">{{ album.title }} ({{ album.year }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Media Type</label>
+                    <select name="media_type" class="cyber-input w-full">
+                        <option value="photo">Photo</option>
+                        <option value="video">Video</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Caption</label>
+                <input type="text" name="caption" class="cyber-input w-full" placeholder="Moment description...">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Image File</label>
+                    <input type="file" name="image" accept="image/*" class="cyber-input w-full text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Video File (Optional)</label>
+                    <input type="file" name="video" accept="video/*" class="cyber-input w-full text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">External Video URL (YouTube / Vimeo)</label>
+                <input type="url" name="video_url" class="cyber-input w-full" placeholder="https://youtube.com/...">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Date</label>
+                    <input type="date" name="date" class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Order</label>
+                    <input type="number" name="order" value="0" min="0" class="cyber-input w-full">
+                </div>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer">
+                <input type="checkbox" name="featured" class="rounded border-purple-500/40 bg-black/40 text-purple-600 focus:ring-0">
+                <span>Feature on Homepage / Highlights</span>
+            </label>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-add-media-item')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Add Media →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Edit Media Item -->
+<div id="modal-edit-media-item" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-purple-500/40 bg-[#0d0718]">
+        <div class="flex items-center justify-between mb-4 border-b border-purple-900/40 pb-2">
+            <h3 class="font-cinzel text-base font-bold text-white">Edit Memory Photo / Video</h3>
+            <button onclick="closeModal('modal-edit-media-item')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit_media_item">
+            <input type="hidden" name="active_tab" value="memories">
+            <input type="hidden" name="media_id" id="edit-media-id">
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Album *</label>
+                    <select name="album" id="edit-media-album" required class="cyber-input w-full">
+                        {% for album in albums %}
+                        <option value="{{ album.id }}">{{ album.title }} ({{ album.year }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Media Type</label>
+                    <select name="media_type" id="edit-media-type" class="cyber-input w-full">
+                        <option value="photo">Photo</option>
+                        <option value="video">Video</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">Caption</label>
+                <input type="text" name="caption" id="edit-media-caption" class="cyber-input w-full">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Replace Image</label>
+                    <input type="file" name="image" accept="image/*" class="cyber-input w-full text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Replace Video</label>
+                    <input type="file" name="video" accept="video/*" class="cyber-input w-full text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-mono text-slate-400 mb-1">External Video URL</label>
+                <input type="url" name="video_url" id="edit-media-video-url" class="cyber-input w-full">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Date</label>
+                    <input type="date" name="date" id="edit-media-date" class="cyber-input w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-slate-400 mb-1">Order</label>
+                    <input type="number" name="order" id="edit-media-order" min="0" class="cyber-input w-full">
+                </div>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer">
+                <input type="checkbox" name="featured" id="edit-media-featured" class="rounded border-purple-500/40 bg-black/40 text-purple-600 focus:ring-0">
+                <span>Feature on Homepage / Highlights</span>
+            </label>
+
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" onclick="closeModal('modal-edit-media-item')" class="btn-pill-secondary !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Save Changes →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Modal: Add Skill Track -->
 <div id="modal-add-skill-track" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
     <div class="cyber-card p-6 max-w-md w-full border border-purple-500/40 bg-[#0d0718]">
@@ -2873,6 +3327,30 @@ function openFeedbackModal(slotId, candidateName, appId) {
     document.getElementById('feedback-app-id').value = appId;
     document.getElementById('feedback-candidate-name').innerText = `Candidate: ${candidateName}`;
     openModal('modal-interview-feedback');
+}
+
+function openEditAlbumModal(id, title, year, category, desc, order, eventId, projectId) {
+    document.getElementById('edit-album-id').value = id;
+    document.getElementById('edit-album-title').value = title;
+    document.getElementById('edit-album-year').value = year;
+    document.getElementById('edit-album-category').value = category;
+    document.getElementById('edit-album-description').value = desc;
+    document.getElementById('edit-album-order').value = order;
+    document.getElementById('edit-album-event').value = eventId || '';
+    document.getElementById('edit-album-project').value = projectId || '';
+    openModal('modal-edit-album');
+}
+
+function openEditMediaItemModal(id, albumId, mediaType, caption, videoUrl, dateStr, order, featured) {
+    document.getElementById('edit-media-id').value = id;
+    document.getElementById('edit-media-album').value = albumId;
+    document.getElementById('edit-media-type').value = mediaType;
+    document.getElementById('edit-media-caption').value = caption;
+    document.getElementById('edit-media-video-url').value = videoUrl;
+    document.getElementById('edit-media-date').value = dateStr || '';
+    document.getElementById('edit-media-order').value = order;
+    document.getElementById('edit-media-featured').checked = (featured === 'True' || featured === true);
+    openModal('modal-edit-media-item');
 }
 
 let currentModalAppName = '';
