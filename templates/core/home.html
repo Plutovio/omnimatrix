@@ -4,7 +4,7 @@
 
 {% block content %}
 <!-- 1. HERO SECTION: Full-Width Cinematic Background with Overlay & Parallax Drift -->
-<section class="relative min-h-[90vh] lg:h-[92vh] w-full flex flex-col justify-between pt-20 pb-28 overflow-hidden">
+<section class="relative min-h-[76vh] sm:min-h-[82vh] lg:h-[92vh] w-full flex flex-col justify-between pt-12 sm:pt-16 lg:pt-20 pb-16 sm:pb-24 lg:pb-28 overflow-hidden">
     <!-- FULL-BLEED BACKGROUND LAYER: Real artwork with object-fit: cover, object-position: right center, slow floating drift -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
         <img src="{% static 'assets/hero-scene.webp' %}" alt="Omnimatrix Scene Artwork" 
@@ -12,6 +12,8 @@
     </div>
 
     <!-- OVERLAYS ON TOP OF THE ARTWORK -->
+    <!-- Mobile/Tablet readability scrim -->
+    <div class="absolute inset-0 z-10 pointer-events-none lg:hidden" style="background: linear-gradient(180deg, rgba(6,11,9,0.72) 0%, rgba(6,11,9,0.58) 55%, #060b09 100%);"></div>
     <!-- 1. Left-to-right gradient: rgba(6,11,9,0.95) 0% → rgba(6,11,9,0.55) 45% → transparent 75% -->
     <div class="absolute inset-0 z-10 pointer-events-none" style="background: linear-gradient(90deg, rgba(6,11,9,0.95) 0%, rgba(6,11,9,0.55) 45%, rgba(6,11,9,0) 75%);"></div>
     <!-- 2. Bottom fade into #060b09 over the last 25% -->
@@ -46,7 +48,7 @@
 
                 <!-- Headline: BUILD / WHAT'S / NEXT. driven by config.hero_headline or default -->
                 <h1 class="font-pixel text-white font-black tracking-tight select-none uppercase space-y-0.5" 
-                    style="font-size: clamp(56px, 6.5vw, 96px); line-height: 0.95;">
+                    style="font-size: clamp(38px, 6.5vw, 96px); line-height: 0.95;">
                     {% with headline=config.hero_headline|default:"BUILD WHAT'S NEXT." %}
                         {% with words=headline.split %}
                             {% if words|length >= 3 %}
@@ -88,7 +90,7 @@
 
                 <!-- Database-Driven Site Stats -->
                 {% if stats %}
-                <div class="flex flex-wrap items-center gap-6 sm:gap-8 pt-3">
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-4 sm:gap-8 pt-3">
                     {% for stat in stats|slice:":4" %}
                     <div class="flex items-center gap-2.5">
                         {% if stat.icon %}
@@ -135,15 +137,15 @@
     </div>
 </section>
 
-<!-- 2. UPCOMING EVENT HIGHLIGHT PANEL (Overlaps bottom of hero by -90px, visible in first viewport) -->
+<!-- 2. UPCOMING EVENT HIGHLIGHT PANEL (Overlaps bottom of hero by -90px on desktop, visible in first viewport) -->
 {% if highlight_event %}
-<div class="relative z-30 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 -mt-[90px]">
-    <div class="glass-panel p-5 sm:p-6 sm:px-8 border border-white/[0.08] shadow-2xl !rounded-[16px] backdrop-blur-[14px]" style="background: rgba(8,16,13,0.72);">
+<div class="relative z-30 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-16 lg:-mt-[90px]">
+    <div class="glass-panel p-4 sm:p-6 sm:px-8 border border-white/[0.08] shadow-2xl !rounded-[16px] backdrop-blur-[14px]" style="background: rgba(8,16,13,0.72);">
         <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             
             <!-- Left: Event Information -->
-            <a href="/events/{{ highlight_event.slug }}/" class="flex flex-col sm:flex-row items-start sm:items-center gap-5 group">
-                <div class="w-48 sm:w-56 h-28 sm:h-32 rounded-xl overflow-hidden border border-white/10 flex-shrink-0 bg-black/60 relative green-tint-overlay">
+            <a href="/events/{{ highlight_event.slug }}/" class="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 group w-full lg:w-auto">
+                <div class="w-full sm:w-56 h-40 sm:h-32 rounded-xl overflow-hidden border border-white/10 flex-shrink-0 bg-black/60 relative green-tint-overlay">
                     {% if highlight_event.cover_image %}
                     <img src="{{ highlight_event.cover_image.url }}" alt="{{ highlight_event.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     {% else %}
@@ -166,7 +168,7 @@
                     <p class="text-xs sm:text-sm text-matrix-muted mt-1 max-w-lg leading-relaxed font-sans line-clamp-2">
                         {{ highlight_event.description }}
                     </p>
-                    <div class="flex items-center gap-5 text-xs font-mono text-matrix-muted mt-2.5">
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-mono text-matrix-muted mt-2.5">
                         <span>📅 {{ highlight_event.date|date:"M j, Y" }}{% if highlight_event.end_date %} - {{ highlight_event.end_date|date:"M j, Y" }}{% endif %}</span>
                         <span>📍 {{ highlight_event.location|upper }}</span>
                     </div>
@@ -174,29 +176,29 @@
             </a>
 
             <!-- Right: Countdown Tickers & Outlined Green CTA -->
-            <div class="flex flex-wrap items-center gap-5 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 pt-4 lg:pt-0 border-white/10">
+            <div class="flex flex-wrap items-center gap-4 sm:gap-5 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 pt-4 lg:pt-0 border-white/10">
                 <!-- Countdown Squares (Target from highlight_event) -->
-                <div class="flex items-center gap-2.5 text-center font-mono" id="summit-countdown" data-target="{{ highlight_event.date|date:'Y-m-d' }}T00:00:00Z">
-                    <div class="px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[54px]">
-                        <div class="text-xl font-bold text-white" id="summit-days">00</div>
+                <div class="flex items-center gap-2 sm:gap-2.5 text-center font-mono w-full sm:w-auto justify-between sm:justify-start" id="summit-countdown" data-target="{{ highlight_event.date|date:'Y-m-d' }}T00:00:00Z">
+                    <div class="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[46px] sm:min-w-[54px]">
+                        <div class="text-lg sm:text-xl font-bold text-white" id="summit-days">00</div>
                         <div class="text-[9px] text-matrix-subtle uppercase tracking-widest mt-0.5">DAYS</div>
                     </div>
-                    <div class="px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[54px]">
-                        <div class="text-xl font-bold text-white" id="summit-hrs">00</div>
+                    <div class="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[46px] sm:min-w-[54px]">
+                        <div class="text-lg sm:text-xl font-bold text-white" id="summit-hrs">00</div>
                         <div class="text-[9px] text-matrix-subtle uppercase tracking-widest mt-0.5">HRS</div>
                     </div>
-                    <div class="px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[54px]">
-                        <div class="text-xl font-bold text-white" id="summit-min">00</div>
+                    <div class="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-black/70 border border-white/15 min-w-[46px] sm:min-w-[54px]">
+                        <div class="text-lg sm:text-xl font-bold text-white" id="summit-min">00</div>
                         <div class="text-[9px] text-matrix-subtle uppercase tracking-widest mt-0.5">MIN</div>
                     </div>
-                    <div class="px-3.5 py-2.5 rounded-xl bg-black/70 border border-neon-green/50 min-w-[54px] shadow-neon-sm">
-                        <div class="text-xl font-bold text-neon-green" id="summit-sec">00</div>
+                    <div class="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-black/70 border border-neon-green/50 min-w-[46px] sm:min-w-[54px] shadow-neon-sm">
+                        <div class="text-lg sm:text-xl font-bold text-neon-green" id="summit-sec">00</div>
                         <div class="text-[9px] text-matrix-subtle uppercase tracking-widest mt-0.5">SEC</div>
                     </div>
                 </div>
 
                 <!-- Outlined Green CTA directly linking to event details -->
-                <a href="/events/{{ highlight_event.slug }}/" class="pill-btn-subtle !border-neon-green !text-neon-green hover:!bg-neon-green hover:!text-black !py-3.5 !px-6 !text-xs font-bold whitespace-nowrap shadow-neon-sm">
+                <a href="/events/{{ highlight_event.slug }}/" class="pill-btn-subtle !border-neon-green !text-neon-green hover:!bg-neon-green hover:!text-black !py-3.5 !px-6 !text-xs font-bold whitespace-nowrap shadow-neon-sm w-full sm:w-auto justify-center">
                     <span>Register Now</span>
                     <span class="text-xs">→</span>
                 </a>
@@ -227,7 +229,7 @@
     </div>
 
     <!-- 5 Cards: Full Image Fill, Dark Gradient Overlay, Green Icon, Title, Muted Desc, Circular Green Arrow -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
         
         <!-- Card 1: Projects -->
         <a href="/projects/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
@@ -500,8 +502,8 @@
 </section>
 
 <!-- 5. FINAL CALL TO ACTION: ENTER THE MATRIX -->
-<section class="py-16 relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
-    <div class="glass-panel p-12 sm:p-16 relative overflow-hidden border-neon-green/30 shadow-neon-lg">
+<section class="py-12 sm:py-16 relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <div class="glass-panel p-6 sm:p-12 lg:p-16 relative overflow-hidden border-neon-green/30 shadow-neon-lg">
         <div class="relative z-10 max-w-xl mx-auto space-y-5">
             <div class="font-mono text-xs tracking-widest text-neon-green uppercase font-semibold">// JOIN OUR TECH CLUB</div>
             <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
@@ -511,7 +513,7 @@
                 Whether you build neural networks, solder robot microcontrollers, publish research, or have never placed a block of code in your life — you belong here.
             </p>
             <div class="pt-3">
-                <a href="/apply/" class="pill-btn-glow !px-9 !py-4 !text-base">
+                <a href="/apply/" class="pill-btn-glow !px-6 sm:!px-9 !py-3.5 sm:!py-4 !text-sm sm:!text-base">
                     <span>Apply to Join the Matrix</span>
                     <span class="text-xs">→</span>
                 </a>

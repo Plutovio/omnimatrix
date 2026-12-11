@@ -9,7 +9,7 @@
             <span class="text-xs px-2 py-1 rounded font-mono border border-dark-border text-dark-text">{{ album.year }}</span>
             <span class="text-xs px-2 py-1 rounded font-mono" style="background:#9d4edd10; color:#9d4edd">{{ album.get_category_display }}</span>
         </div>
-        <h1 class="text-5xl font-black mb-4 text-white">{{ album.title }}</h1>
+        <h1 class="text-3xl sm:text-5xl font-black mb-4 text-white">{{ album.title }}</h1>
         {% if album.description %}<p class="text-xl text-dark-text max-w-3xl leading-relaxed">{{ album.description }}</p>{% endif %}
         <div class="flex flex-wrap gap-4 mt-4 text-sm">
             {% if album.linked_event %}<p>Linked Event: <a href="/events/{{ album.linked_event.slug }}/" class="neon-text-green hover:underline">{{ album.linked_event.name }}</a></p>{% endif %}

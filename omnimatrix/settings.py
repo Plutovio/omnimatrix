@@ -11,6 +11,9 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-omnimatrix-dev-key-ch
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
 raw_hosts = os.environ.get('ALLOWED_HOSTS', '*')
 ALLOWED_HOSTS = [h.strip() for h in raw_hosts.split(',') if h.strip()]
+render_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if render_hostname and render_hostname not in ALLOWED_HOSTS and '*' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_hostname)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -159,9 +162,12 @@ USE_X_FORWARDED_FOR = os.environ.get('USE_X_FORWARDED_FOR', 'False').lower() in 
 
 # Production Security Settings
 if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True').lower() in ('true', '1', 't')
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    if SITE_URL.startswith('https://'):
+        CSRF_TRUSTED_ORIGINS = [SITE_URL.rstrip('/')]
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', 31536000))
