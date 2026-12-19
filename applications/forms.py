@@ -19,6 +19,13 @@ class ApplicationForm(forms.ModelForm):
         ('other', 'Other'),
     ]
 
+    email = forms.EmailField(
+        required=True,
+        widget=forms.EmailInput(attrs={'placeholder': 'name@example.com'}),
+        label='Email Address',
+        error_messages={'required': 'Please enter your email address.'},
+    )
+
     skills = forms.MultipleChoiceField(
         choices=SKILL_CHOICES,
         widget=forms.CheckboxSelectMultiple,
@@ -29,7 +36,7 @@ class ApplicationForm(forms.ModelForm):
     consent = forms.BooleanField(
         required=True,
         label='I agree to Omnimatrix storing my details to process my application.',
-        error_messages={'required': 'You must agree to Omnimatrix storing your details to apply.'}
+        error_messages={'required': 'You must agree to the Privacy Policy and Terms to apply.'}
     )
 
     class Meta:
@@ -49,6 +56,26 @@ class ApplicationForm(forms.ModelForm):
             'branch': 'Branch',
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['year'].choices = list(Application.YEAR_CHOICES)
+        self.fields['branch'].choices = list(Application.BRANCH_CHOICES)
+        self.fields['name'].error_messages['required'] = 'Please enter your full name.'
+        self.fields['year'].error_messages['required'] = 'Please select your academic year.'
+        self.fields['branch'].error_messages['required'] = 'Please select your branch.'
+        self.fields['why_join'].error_messages['required'] = 'Please tell us why you want to join Omnimatrix.'
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        if not email:
+            raise forms.ValidationError('Please enter your email address.')
+        qs = Application.objects.filter(email__iexact=email)
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('An application with this email address has already been submitted.')
+        return email
+
     def clean_skills(self):
         return ','.join(self.cleaned_data.get('skills', []))
 
@@ -57,5 +84,15 @@ class ApplicationForm(forms.ModelForm):
         # Honeypot check
         if cleaned_data.get('website'):
             raise forms.ValidationError('Bot submission detected.')
+
+        # Conditional "Specify Branch" validation
+        branch = cleaned_data.get('branch')
+        branch_other = (cleaned_data.get('branch_other') or '').strip()
+        if branch == 'other':
+            if not branch_other:
+                self.add_error('branch_other', 'Please specify your branch when selecting "Other".')
+        else:
+            cleaned_data['branch_other'] = ''
+
         return cleaned_data
 

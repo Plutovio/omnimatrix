@@ -179,3 +179,25 @@ Authenticated staff can also view live iframe renders at `http://127.0.0.1:8008/
 9. **Site-Wide Instant Search (`Ctrl+K` or `/search/`)**: Quick-action modal with keyboard navigation and live JSON suggestions (`/api/search-suggestions/`). Strictly excludes private applicant data, interview slots, and activity logs.
 10. **Join the Matrix (`/apply/`)**: ModelForm application featuring welcoming copy for beginners, optional skill tags with comfort level selectors (*Beginner*, *Intermediate*, *Advanced*), honeypot spam protection, and admin review queue with CSV export.
 11. **Team Portal & RBAC (`/login/`, `/dashboard/`)**: Dedicated dashboard for authenticated members displaying role clearances, division scopes, module shortcuts (Competitions, Idea Pitches, Interview Slots, Event Registrations), and recent audit logs.
+12. **Queries & FAQ (`/queries/`)**: Public question form with reference IDs (`QRY-0001`), duplicate/rate/honeypot protection, searchable category-filtered FAQ accordions, public Answered Queries feed (first name & category only), team portal reply/assign/promote-to-FAQ workflow, and daily digest command (`python manage.py send_query_digest`).
+
+---
+
+## ☁️ Deploying to Render
+
+This project includes a [render.yaml](render.yaml) Blueprint and [build.sh](build.sh):
+
+- **Build command**: `./build.sh` (`pip install -r requirements.txt`, `collectstatic --no-input`, `migrate`)
+- **Start command**: `gunicorn omnimatrix.wsgi:application --bind 0.0.0.0:$PORT --workers 2`
+- **Health check path**: `/health/` (returns `{"status": "ok"}` HTTP 200 when database is reachable)
+- **Database**: Set `DATABASE_URL` to your PostgreSQL connection string (e.g. Neon or Render Postgres).
+- **Static files**: Served automatically via WhiteNoise (`CompressedManifestStaticFilesStorage`).
+- **Uploaded media**: Render's local filesystem is ephemeral on restarts/redeploys. Set **either**:
+  - S3-compatible storage (AWS S3, Cloudflare R2, Neon Object Storage): `AWS_STORAGE_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_REGION_NAME`, and optional `AWS_S3_ENDPOINT_URL`, **or**
+  - Cloudinary: `CLOUDINARY_URL` (requires `django-cloudinary-storage` if used).
+- **Required environment variables**: `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SITE_URL`, `DATABASE_URL`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `QUERIES_NOTIFICATION_EMAIL`.
+- **Cold-start note (Render Free Tier)**: Free Render web services spin down after inactivity; the first request after idle may take 30–60 seconds to wake up. The site includes a lightweight navigation loading bar and delayed wake-up notice toast for visitors. You can also seed placeholder data once with `python manage.py seed_demo`.
+
+### Repo Hygiene & Rotating Credentials
+- Never commit or ship `.env`, `.env.local`, `db.sqlite3`, `backups/`, `media/`, `node_modules/`, or `.neon` (all listed in `.gitignore` and marked `export-ignore` in `.gitattributes`).
+- **Rotate credentials**: If `.env`, `.env.local`, database passwords, SMTP keys, or webhook secrets were ever committed, shared, or exposed outside your host environment, immediately rotate `SECRET_KEY`, `DATABASE_URL` password, `EMAIL_HOST_PASSWORD`, `AWS_SECRET_ACCESS_KEY`, and `BREVO_WEBHOOK_SECRET` in Render and your providers.

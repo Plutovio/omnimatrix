@@ -1,49 +1,49 @@
 {% extends 'base.html' %}
 {% block title %}{{ album.title }} | Archive{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <a href="/memories/" class="text-sm text-dark-text hover:text-purple-400 mb-8 inline-flex items-center gap-2">← Back to Archive</a>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+    <a href="/memories/" class="text-sm text-dark-text hover:text-neon-green mb-6 min-h-[44px] inline-flex items-center gap-2">← Back to Archive</a>
 
-    <div class="mb-12">
-        <div class="flex items-center gap-3 mb-4">
+    <div class="mb-10 sm:mb-12">
+        <div class="flex flex-wrap items-center gap-3 mb-4">
             <span class="text-xs px-2 py-1 rounded font-mono border border-dark-border text-dark-text">{{ album.year }}</span>
-            <span class="text-xs px-2 py-1 rounded font-mono" style="background:#9d4edd10; color:#9d4edd">{{ album.get_category_display }}</span>
+            <span class="text-xs px-2 py-1 rounded font-mono" style="background:#19f58b15; color:#19f58b">{{ album.get_category_display }}</span>
         </div>
-        <h1 class="text-3xl sm:text-5xl font-black mb-4 text-white">{{ album.title }}</h1>
-        {% if album.description %}<p class="text-xl text-dark-text max-w-3xl leading-relaxed">{{ album.description }}</p>{% endif %}
+        <h1 class="font-display text-3xl sm:text-5xl font-black mb-4 text-white break-words">{{ album.title }}</h1>
+        {% if album.description %}<p class="text-base sm:text-xl text-dark-text max-w-3xl leading-relaxed">{{ album.description }}</p>{% endif %}
         <div class="flex flex-wrap gap-4 mt-4 text-sm">
-            {% if album.linked_event %}<p>Linked Event: <a href="/events/{{ album.linked_event.slug }}/" class="neon-text-green hover:underline">{{ album.linked_event.name }}</a></p>{% endif %}
-            {% if album.linked_project %}<p>Linked Project: <a href="/projects/{{ album.linked_project.slug }}/" class="neon-text-blue hover:underline">{{ album.linked_project.name }}</a></p>{% endif %}
+            {% if album.linked_event %}<p>Linked Event: <a href="/events/{{ album.linked_event.slug }}/" class="text-neon-green hover:underline">{{ album.linked_event.name }}</a></p>{% endif %}
+            {% if album.linked_project %}<p>Linked Project: <a href="/projects/{{ album.linked_project.slug }}/" class="text-neon-green hover:underline">{{ album.linked_project.name }}</a></p>{% endif %}
         </div>
     </div>
 
-    <!-- Album Sections with Gallery & Lightbox -->
+    <!-- Album Sections with Swipeable Gallery & Touch Lightbox -->
     {% for section in sections %}
-    <div class="mb-14">
-        <h2 class="text-2xl font-bold mb-6 flex items-center gap-3 text-white border-b border-dark-border/60 pb-3">
-            <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+    <div class="mb-12 sm:mb-14">
+        <h2 class="text-xl sm:text-2xl font-bold mb-5 flex items-center gap-3 text-white border-b border-white/10 pb-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-neon-green"></span>
             {{ section.title }}
         </h2>
 
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div class="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 no-scrollbar sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:overflow-visible">
             {% for item in section.media_items.all %}
                 {% if item.media_type == 'photo' and item.image %}
-                <div class="glass-card rounded-xl overflow-hidden cursor-pointer group" onclick="openLightbox('{{ item.image.url }}')">
-                    <img src="{{ item.image.url }}" alt="{{ item.caption }}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
-                    {% if item.caption %}<div class="p-2 text-xs text-dark-text truncate">{{ item.caption }}</div>{% endif %}
-                </div>
+                <button type="button" class="text-left glass-card rounded-xl overflow-hidden cursor-pointer group flex-shrink-0 w-[82vw] sm:w-auto snap-center" data-gallery-img="{{ item.image.url }}" onclick="openAlbumPhoto(this)">
+                    <img src="{{ item.image.url }}" alt="{{ item.caption|default:album.title }}" loading="lazy" decoding="async" class="w-full h-56 sm:h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    {% if item.caption %}<div class="p-2.5 text-xs text-dark-text truncate">{{ item.caption }}</div>{% endif %}
+                </button>
                 {% elif item.media_type == 'video' %}
-                <div class="glass-card rounded-xl overflow-hidden">
+                <div class="glass-card rounded-xl overflow-hidden flex-shrink-0 w-[88vw] sm:w-auto snap-center">
                     {% if item.video_url %}
-                    <div class="aspect-video"><iframe src="{{ item.video_url }}" class="w-full h-full" allowfullscreen></iframe></div>
+                    <div class="aspect-video"><iframe src="{{ item.video_url }}" title="{{ item.caption|default:album.title }}" class="w-full h-full" allowfullscreen loading="lazy"></iframe></div>
                     {% elif item.video %}
                     <video controls class="w-full"><source src="{{ item.video.url }}"></video>
                     {% endif %}
-                    {% if item.caption %}<div class="p-2 text-xs text-dark-text">{{ item.caption }}</div>{% endif %}
+                    {% if item.caption %}<div class="p-2.5 text-xs text-dark-text">{{ item.caption }}</div>{% endif %}
                 </div>
                 {% endif %}
             {% empty %}
-                <div class="col-span-full py-4 text-xs font-mono text-dark-text">No media uploaded in this section yet. Members can add media via admin.</div>
+                <div class="w-full sm:col-span-full py-4 text-xs font-mono text-dark-text">No media uploaded in this section yet. Members can add media via admin.</div>
             {% endfor %}
         </div>
     </div>
@@ -55,18 +55,25 @@
 
     {% if unsectioned %}
     <div class="mb-14">
-        <h2 class="text-2xl font-bold mb-6 text-white border-b border-dark-border/60 pb-3">Additional Media</h2>
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <h2 class="text-xl sm:text-2xl font-bold mb-5 text-white border-b border-white/10 pb-3">Additional Media</h2>
+        <div class="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 no-scrollbar sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:overflow-visible">
             {% for item in unsectioned %}
                 {% if item.image %}
-                <div class="glass-card rounded-xl overflow-hidden cursor-pointer group" onclick="openLightbox('{{ item.image.url }}')">
-                    <img src="{{ item.image.url }}" alt="{{ item.caption }}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform">
-                    {% if item.caption %}<div class="p-2 text-xs text-dark-text">{{ item.caption }}</div>{% endif %}
-                </div>
+                <button type="button" class="text-left glass-card rounded-xl overflow-hidden cursor-pointer group flex-shrink-0 w-[82vw] sm:w-auto snap-center" data-gallery-img="{{ item.image.url }}" onclick="openAlbumPhoto(this)">
+                    <img src="{{ item.image.url }}" alt="{{ item.caption|default:album.title }}" loading="lazy" decoding="async" class="w-full h-56 sm:h-48 object-cover group-hover:scale-105 transition-transform">
+                    {% if item.caption %}<div class="p-2.5 text-xs text-dark-text truncate">{{ item.caption }}</div>{% endif %}
+                </button>
                 {% endif %}
             {% endfor %}
         </div>
     </div>
     {% endif %}
 </div>
+<script>
+function openAlbumPhoto(el) {
+    const src = el.dataset.galleryImg;
+    const all = Array.from(document.querySelectorAll('[data-gallery-img]')).map(node => node.dataset.galleryImg);
+    openLightbox(src, all);
+}
+</script>
 {% endblock %}

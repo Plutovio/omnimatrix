@@ -25,6 +25,7 @@ from applications.models import (
     Application, InterviewSlot, ApplicationStatusChange,
     InterviewFeedback, InterviewTimeRequest
 )
+from queries.models import Query as ClubQuery, FAQ as QueryFAQ
 from core.models import SiteConfig, SiteStat
 from accounts.models import MemberProfile, ActivityLog, EmailLog, EmailOutbox, EmailSuppression
 from core.services import send_templated_email, deliver_outbox_email
@@ -51,7 +52,7 @@ def is_authorized_staff(user):
     if profile and profile.role in [
         'super_admin',
         'core_team_lead',
-        'division_member',
+        'division_lead',
         'content_contributor',
         'application_reviewer'
     ]:
@@ -62,6 +63,32 @@ def is_authorized_staff(user):
 
 
 
+def can_access_queries_tab(user, profile):
+    """Only super_admin, core_team_lead and division_lead may access the Queries tab."""
+    if not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    return bool(profile and profile.role in ('super_admin', 'core_team_lead', 'division_lead'))
+
+
+def scoped_queries_qs(user, profile):
+    """
+    Admins see all queries.
+    Division leads see queries assigned to members of their own division,
+    plus unassigned queries in 'new' status.
+    """
+    qs = ClubQuery.objects.select_related('assigned_to', 'assigned_to__division', 'answered_by').order_by('-created_at')
+    if user.is_superuser or (profile and profile.role in ('super_admin', 'core_team_lead')):
+        return qs
+    if profile and profile.role == 'division_lead' and profile.division:
+        return qs.filter(
+            Q(assigned_to__division=profile.division) |
+            (Q(assigned_to__isnull=True) & Q(status='new'))
+        )
+    return ClubQuery.objects.none()
+
+
 @login_required
 def portal_view(request):
     """
@@ -69,11 +96,12 @@ def portal_view(request):
     Enables full model management without needing Django's default /admin/ interface.
     """
     if not is_authorized_staff(request.user):
-        messages.error(request, "Access restricted. You do not have club management clearances.")
-        return redirect('accounts:dashboard')
+        return render(request, '403.html', status=403)
 
     profile = getattr(request.user, 'member_profile', None)
     is_super = request.user.is_superuser or (profile and profile.role in ['super_admin', 'core_team_lead'])
+    is_division_lead = bool(profile and profile.role == 'division_lead')
+    can_manage_queries = can_access_queries_tab(request.user, profile)
 
     # Enforce 2FA for admin roles if enabled
     if is_super and getattr(settings, 'REQUIRE_2FA_FOR_ADMINS', not settings.DEBUG):
@@ -93,9 +121,31 @@ def portal_view(request):
 
     active_tab = request.POST.get('active_tab') or request.GET.get('tab') or 'overview'
 
+    ADMIN_ONLY_TABS = {'team', 'site_config', 'config', 'decisions', 'outbox', 'analytics'}
+    if not is_super and active_tab in ADMIN_ONLY_TABS:
+        return render(request, '403.html', status=403)
+    if active_tab == 'queries' and not can_manage_queries:
+        return render(request, '403.html', status=403)
+
+    # Prevent division leads from directly requesting another division's scope via query string
+    if is_division_lead and profile and profile.division:
+        req_div_id = request.GET.get('division_id')
+        req_div_slug = request.GET.get('division')
+        if req_div_id and str(req_div_id) != str(profile.division_id):
+            return render(request, '403.html', status=403)
+        if req_div_slug and req_div_slug.lower() != profile.division.slug.lower():
+            return render(request, '403.html', status=403)
+
     ROLE_PERMISSIONS = {
         'super_admin': 'ALL',
         'core_team_lead': 'ALL',
+        'division_lead': {
+            'add_project', 'edit_project', 'delete_project', 'toggle_project_featured',
+            'add_competition', 'edit_competition', 'add_competition_member', 'remove_competition_member', 'delete_competition',
+            'add_event', 'toggle_event_registration',
+            'update_application_status', 'update_application_notes',
+            'update_query', 'reply_query', 'promote_query_to_faq',
+        },
         'application_reviewer': {
             'update_application_status', 'update_application_notes', 'update_application_email',
             'add_interview_slot', 'bulk_create_interview_slots', 'unbook_interview_slot', 'delete_interview_slot',
@@ -104,11 +154,7 @@ def portal_view(request):
             'bulk_reject_applications', 'bulk_shortlist_applications',
             'submit_interview_feedback', 'resolve_time_request',
         },
-        'division_member': {
-            'add_project', 'edit_project', 'delete_project', 'toggle_project_featured',
-            'add_idea', 'update_idea_stage', 'add_idea_update', 'delete_idea',
-            'add_competition', 'edit_competition', 'add_competition_member', 'remove_competition_member', 'delete_competition'
-        },
+        'division_member': set(),
         'content_contributor': {
             'add_project', 'edit_project',
             'add_idea', 'update_idea_stage', 'add_idea_update',
@@ -131,8 +177,8 @@ def portal_view(request):
                 messages.error(request, f"Permission denied: Your role does not allow this action ({action}).")
                 return redirect(f"{reverse('accounts:admin_portal')}?tab={redirect_tab}")
 
-            # Division member scoping checks on project actions
-            if user_role == 'division_member' and profile and profile.division:
+            # Division lead scoping checks on project/competition/application actions
+            if user_role in ('division_lead', 'division_member') and profile and profile.division:
                 if action in ['edit_project', 'delete_project', 'toggle_project_featured']:
                     proj_id = request.POST.get('project_id')
                     if proj_id:
@@ -142,16 +188,21 @@ def portal_view(request):
                             cat_name = p.category.name.lower() if p.category else ''
                             p_div = p.division.lower() if p.division else ''
                             if cat_name != div_name and p_div != div_name:
-                                messages.error(request, "Permission denied: You can only modify projects belonging to your division.")
-                                return redirect(f"{reverse('accounts:admin_portal')}?tab=projects")
+                                return render(request, '403.html', status=403)
 
                 if action in ['edit_competition', 'delete_competition', 'add_competition_member', 'remove_competition_member']:
                     comp_id = request.POST.get('competition_id')
                     if comp_id:
                         c_obj = Competition.objects.filter(id=comp_id).first()
                         if c_obj and c_obj.track != profile.division:
-                            messages.error(request, "Permission denied: You can only modify competitions belonging to your division.")
-                            return redirect(f"{reverse('accounts:admin_portal')}?tab=competitions")
+                            return render(request, '403.html', status=403)
+
+                if action in ['update_application_status', 'update_application_notes']:
+                    app_id = request.POST.get('application_id')
+                    if app_id:
+                        app_obj = Application.objects.filter(id=app_id).first()
+                        if app_obj and app_obj.assigned_division != profile.division:
+                            return render(request, '403.html', status=403)
 
         # ---------------------------------------------------------
         # PROJECTS ACTIONS
@@ -1104,12 +1155,139 @@ def portal_view(request):
         elif action == 'update_pitch_status':
             sub_id = request.POST.get('submission_id')
             new_status = request.POST.get('status')
+            reviewer_notes = request.POST.get('reviewer_notes')
             sub = get_object_or_404(IdeaSubmission, id=sub_id)
-            if new_status in dict(IdeaSubmission.STATUS_CHOICES):
+            updated_fields = []
+            if new_status and new_status in dict(IdeaSubmission.STATUS_CHOICES):
                 sub.status = new_status
-                sub.save()
-                messages.success(request, f'Pitch status changed to {sub.get_status_display()}.')
+                updated_fields.append('status')
+            if reviewer_notes is not None:
+                sub.reviewer_notes = reviewer_notes.strip()
+                updated_fields.append('reviewer_notes')
+            if updated_fields:
+                sub.save(update_fields=updated_fields)
+                messages.success(request, f'Idea "{sub.title}" updated ({sub.get_status_display()}).')
             redirect_tab = 'pitches'
+
+        # ---------------------------------------------------------
+        # QUERIES ACTIONS (Admin + Division Lead scoped)
+        # ---------------------------------------------------------
+        elif action in ('update_query', 'reply_query', 'promote_query_to_faq'):
+            if not can_manage_queries:
+                return render(request, '403.html', status=403)
+
+            q_id = request.POST.get('query_id')
+            q_obj = get_object_or_404(ClubQuery, id=q_id)
+            if not scoped_queries_qs(request.user, profile).filter(pk=q_obj.pk).exists():
+                return render(request, '403.html', status=403)
+
+            if action == 'update_query':
+                new_status = request.POST.get('status', '').strip()
+                assigned_id = request.POST.get('assigned_to', '').strip()
+                internal_notes = request.POST.get('internal_notes')
+                public_question = request.POST.get('public_question')
+                want_publish = request.POST.get('is_public_published') == 'on'
+
+                if new_status in dict(ClubQuery.STATUS_CHOICES):
+                    q_obj.status = new_status
+                q_obj.assigned_to = TeamMember.objects.filter(id=assigned_id).first() if assigned_id else None
+                if internal_notes is not None:
+                    q_obj.internal_notes = internal_notes.strip()
+                if public_question is not None:
+                    q_obj.public_question = public_question.strip()
+
+                if want_publish and not q_obj.is_public_requested:
+                    q_obj.is_public_published = False
+                    messages.error(request, 'Cannot publish this query: the asker did not opt in to making it public.')
+                elif want_publish and not q_obj.public_question:
+                    q_obj.is_public_published = False
+                    messages.error(request, 'Please fill in a sanitised Public Question before publishing.')
+                else:
+                    q_obj.is_public_published = want_publish
+
+                q_obj.save()
+                ActivityLog.objects.create(
+                    user=request.user,
+                    action='edit',
+                    model_name='Query',
+                    object_id=str(q_obj.id),
+                    object_repr=f'{q_obj.reference_id} - {q_obj.subject}',
+                    details=f'Updated query status={q_obj.status}',
+                )
+                messages.success(request, f'Query {q_obj.reference_id} updated.')
+                redirect_tab = 'queries'
+
+            elif action == 'reply_query':
+                reply_text = (request.POST.get('public_answer') or '').strip()
+                public_question = (request.POST.get('public_question') or '').strip()
+                want_publish = request.POST.get('is_public_published') == 'on'
+                if not reply_text:
+                    messages.error(request, 'Please write a reply before sending.')
+                else:
+                    q_obj.public_answer = reply_text
+                    if public_question:
+                        q_obj.public_question = public_question
+                    q_obj.status = 'answered'
+                    q_obj.answered_by = request.user
+                    q_obj.answered_at = timezone.now()
+
+                    if want_publish:
+                        if not q_obj.is_public_requested:
+                            q_obj.is_public_published = False
+                            messages.warning(request, 'Reply sent, but NOT published: the asker did not opt in to making this query public.')
+                        elif not q_obj.public_question:
+                            q_obj.is_public_published = False
+                            messages.warning(request, 'Reply sent, but NOT published: add a sanitised Public Question first.')
+                        else:
+                            q_obj.is_public_published = True
+                    q_obj.save()
+
+                    send_templated_email(
+                        recipient=q_obj.email,
+                        subject=f'Reply to Your Query [{q_obj.reference_id}]: {q_obj.subject}',
+                        html_template='emails/query_reply.html',
+                        text_template='emails/query_reply.txt',
+                        context={'query': q_obj},
+                        email_type='query_reply',
+                        dedup_key=f'query_reply_{q_obj.id}_{int(timezone.now().timestamp())}',
+                    )
+                    ActivityLog.objects.create(
+                        user=request.user,
+                        action='edit',
+                        model_name='Query',
+                        object_id=str(q_obj.id),
+                        object_repr=f'{q_obj.reference_id} - {q_obj.subject}',
+                        details='Replied to query and emailed asker',
+                    )
+                    messages.success(request, f'Reply sent to {q_obj.email} for {q_obj.reference_id} and marked Answered.')
+                redirect_tab = 'queries'
+
+            elif action == 'promote_query_to_faq':
+                custom_faq_q = (request.POST.get('faq_question') or '').strip()
+                if not q_obj.public_answer:
+                    messages.error(request, 'Please add an answer before promoting this query to an FAQ.')
+                elif not q_obj.is_public_requested and not custom_faq_q:
+                    messages.error(
+                        request,
+                        'This query was submitted privately. Enter a generic FAQ question before promoting it so private details are not exposed.',
+                    )
+                else:
+                    faq_question_text = custom_faq_q or q_obj.public_question or q_obj.subject
+                    faq, created = QueryFAQ.objects.get_or_create(
+                        question=faq_question_text,
+                        defaults={
+                            'answer': q_obj.public_answer,
+                            'category': q_obj.category,
+                            'is_published': True,
+                        },
+                    )
+                    if not created:
+                        faq.answer = q_obj.public_answer
+                        faq.category = q_obj.category
+                        faq.is_published = True
+                        faq.save()
+                    messages.success(request, f'Promoted {q_obj.reference_id} to a public FAQ entry!')
+                redirect_tab = 'queries'
 
         # ---------------------------------------------------------
         # SKILL TRACKS & LEVELS ACTIONS
@@ -1193,6 +1371,140 @@ def portal_view(request):
                     member.save()
                 messages.success(request, f'Team member "{member.name}" added.')
             redirect_tab = 'team'
+
+        elif action == 'invite_team_account':
+            if not is_super:
+                messages.error(request, "Permission denied: Only Super Admins and Core Leads can invite team accounts.")
+                redirect_tab = 'team'
+            else:
+                from django.contrib.auth.models import User
+                from django.contrib.auth.tokens import default_token_generator
+                from django.utils.http import urlsafe_base64_encode
+                from django.utils.encoding import force_bytes
+
+                full_name = request.POST.get('name', '').strip()
+                email = request.POST.get('email', '').strip().lower()
+                username = request.POST.get('username', '').strip()
+                portal_role = request.POST.get('portal_role', 'division_member').strip()
+                div_id = request.POST.get('division_id')
+                invite_mode = request.POST.get('invite_mode', 'reset_link').strip()
+                send_email_flag = request.POST.get('send_invite_email') == 'on'
+
+                valid_roles = [r[0] for r in MemberProfile.ROLE_CHOICES]
+                if portal_role not in valid_roles:
+                    portal_role = 'division_member'
+
+                if not full_name or not email:
+                    messages.error(request, "Please provide both full name and email address to invite a team member.")
+                elif User.objects.filter(email__iexact=email).exists():
+                    messages.error(request, f"A team account with email '{email}' already exists.")
+                else:
+                    base_uname = username or slugify(full_name).replace('-', '_') or email.split('@')[0]
+                    uname = base_uname
+                    cnt = 1
+                    while User.objects.filter(username=uname).exists():
+                        uname = f"{base_uname}_{cnt}"
+                        cnt += 1
+
+                    div = Division.objects.filter(id=div_id).first() if div_id else None
+                    member = TeamMember.objects.filter(email__iexact=email).first()
+                    if not member:
+                        member = TeamMember.objects.create(
+                            name=full_name,
+                            slug=get_unique_slug(TeamMember, full_name),
+                            email=email,
+                            role='core' if portal_role in ('super_admin', 'core_team_lead') else 'member',
+                            role_title=dict(MemberProfile.ROLE_CHOICES).get(portal_role, 'Member'),
+                            division=div,
+                            year_joined=timezone.now().year,
+                        )
+
+                    new_user = User.objects.create(
+                        username=uname,
+                        email=email,
+                        first_name=full_name.split()[0] if full_name else '',
+                        last_name=' '.join(full_name.split()[1:]) if len(full_name.split()) > 1 else '',
+                        is_staff=(portal_role in ['super_admin', 'core_team_lead']),
+                        is_active=True,
+                    )
+
+                    temp_pwd = None
+                    set_password_url = None
+                    if invite_mode == 'temp_password':
+                        alphabet = string.ascii_letters + string.digits + "!@#$%^&*"
+                        temp_pwd = ''.join(secrets.choice(alphabet) for _ in range(12))
+                        new_user.set_password(temp_pwd)
+                    else:
+                        new_user.set_unusable_password()
+                    new_user.save()
+
+                    MemberProfile.objects.update_or_create(
+                        user=new_user,
+                        defaults={
+                            'team_member': member,
+                            'role': portal_role,
+                            'division': div,
+                            'is_active': True,
+                            'must_change_password': True,
+                        }
+                    )
+
+                    uid = urlsafe_base64_encode(force_bytes(new_user.pk))
+                    token = default_token_generator.make_token(new_user)
+                    set_password_url = request.build_absolute_uri(
+                        reverse('accounts:password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
+                    )
+                    login_url = request.build_absolute_uri(reverse('accounts:login'))
+
+                    email_sent = False
+                    if send_email_flag:
+                        res = send_templated_email(
+                            recipient=email,
+                            subject="You're invited to the Omnimatrix Team Portal",
+                            html_template="emails/team_invite.html",
+                            text_template="emails/team_invite.txt",
+                            context={
+                                'display_name': full_name,
+                                'username': uname,
+                                'email': email,
+                                'role_label': dict(MemberProfile.ROLE_CHOICES).get(portal_role, portal_role),
+                                'invite_mode': invite_mode,
+                                'temp_password': temp_pwd,
+                                'set_password_url': set_password_url,
+                                'login_url': login_url,
+                            },
+                            email_type='team_invite',
+                            dedup_key=f'team_invite_{new_user.id}_{int(timezone.now().timestamp())}',
+                        )
+                        email_sent = res in ('queued', 'sent')
+
+                    ActivityLog.objects.create(
+                        user=request.user,
+                        action='create',
+                        model_name='TeamAccount',
+                        object_id=str(new_user.id),
+                        object_repr=f"{full_name} (@{uname})",
+                        details=f"Created invite-only team account ({portal_role}, mode={invite_mode}, email_sent={email_sent})"
+                    )
+
+                    if invite_mode == 'temp_password':
+                        status_note = f"Invite email sent to {email}." if email_sent else "Email not sent (copy credentials below)."
+                        messages.success(
+                            request,
+                            f"Team account created for '{full_name}' — Username: {uname} | Temp Password: {temp_pwd}. {status_note}"
+                        )
+                    else:
+                        if email_sent:
+                            messages.success(
+                                request,
+                                f"Invite sent to {email} for '{full_name}' (@{uname}) with a password-setup link."
+                            )
+                        else:
+                            messages.info(
+                                request,
+                                f"Account created for '{full_name}' (@{uname}). Password-setup link: {set_password_url}"
+                            )
+                redirect_tab = 'team'
 
         elif action == 'delete_team_member':
             member_id = request.POST.get('member_id')
@@ -1306,7 +1618,6 @@ def portal_view(request):
                         messages.warning(request, f"Site portal access disabled for '{member.name}'.")
                     else:
                         messages.info(request, f"Updated club details for '{member.name}'.")
-                        messages.info(request, f"Updated club details for '{member.name}'.")
 
                 redirect_tab = 'team'
 
@@ -1410,7 +1721,7 @@ def portal_view(request):
     # Projects
     projects_qs = Project.objects.select_related('category').prefetch_related('technologies')
     # Division scoping
-    if profile and profile.division and profile.role == 'division_member':
+    if profile and profile.division and profile.role in ('division_lead', 'division_member'):
         projects_qs = projects_qs.filter(Q(division__iexact=profile.division.name) | Q(category__name__iexact=profile.division.name))
 
     # Ideas
@@ -1418,7 +1729,7 @@ def portal_view(request):
 
     # Competitions
     comp_qs = Competition.objects.select_related('track', 'team_lead', 'linked_project').prefetch_related('team_roster__member')
-    if profile and profile.division and profile.role == 'division_member':
+    if profile and profile.division and profile.role in ('division_lead', 'division_member'):
         comp_qs = comp_qs.filter(track=profile.division)
 
     # Events & Registrations
@@ -1441,6 +1752,8 @@ def portal_view(request):
     apps_qs = Application.objects.select_related('assigned_division').prefetch_related(
         'email_logs', 'status_changes', 'interview_slots', 'interview_feedbacks'
     )
+    if is_division_lead and profile and profile.division:
+        apps_qs = apps_qs.filter(assigned_division=profile.division)
     if app_status_filter:
         apps_qs = apps_qs.filter(status=app_status_filter)
     if app_decision_filter:
@@ -1502,8 +1815,50 @@ def portal_view(request):
     slots_qs = InterviewSlot.objects.select_related('reviewer', 'application').prefetch_related('feedback').order_by('start_time')
     time_requests_qs = InterviewTimeRequest.objects.filter(resolved=False).select_related('application').order_by('-created_at')
 
-    # Pitches
+    # Queries (strictly role- and division-scoped)
+    query_status_filter = request.GET.get('query_status', '').strip()
+    query_category_filter = request.GET.get('query_category', '').strip()
+    query_search = request.GET.get('query_q', '').strip()
+
+    queries_base_qs = scoped_queries_qs(request.user, profile) if can_manage_queries else ClubQuery.objects.none()
+    queries_qs = queries_base_qs
+    if can_manage_queries:
+        if query_status_filter:
+            queries_qs = queries_qs.filter(status=query_status_filter)
+        if query_category_filter:
+            queries_qs = queries_qs.filter(category=query_category_filter)
+        if query_search:
+            queries_qs = queries_qs.filter(
+                Q(reference_id__icontains=query_search) |
+                Q(name__icontains=query_search) |
+                Q(email__icontains=query_search) |
+                Q(subject__icontains=query_search) |
+                Q(message__icontains=query_search)
+            )
+
+    # Pitches (Idea Submissions) with search & filters
+    pitch_status_filter = request.GET.get('pitch_status', '').strip()
+    pitch_track_filter = request.GET.get('pitch_track', '').strip()
+    pitch_year_filter = request.GET.get('pitch_year', '').strip()
+    pitch_branch_filter = request.GET.get('pitch_branch', '').strip()
+    pitch_search = request.GET.get('pitch_q', '').strip()
+
     pitches_qs = IdeaSubmission.objects.all().order_by('-submitted_at')
+    if pitch_status_filter:
+        pitches_qs = pitches_qs.filter(status=pitch_status_filter)
+    if pitch_track_filter:
+        pitches_qs = pitches_qs.filter(track=pitch_track_filter)
+    if pitch_year_filter:
+        pitches_qs = pitches_qs.filter(year=pitch_year_filter)
+    if pitch_branch_filter:
+        pitches_qs = pitches_qs.filter(branch=pitch_branch_filter)
+    if pitch_search:
+        pitches_qs = pitches_qs.filter(
+            Q(name__icontains=pitch_search) |
+            Q(email__icontains=pitch_search) |
+            Q(title__icontains=pitch_search) |
+            Q(description__icontains=pitch_search)
+        )
 
     # Skill Tracks
     tracks_qs = SkillTrack.objects.prefetch_related('levels').all()
@@ -1569,6 +1924,7 @@ def portal_view(request):
         'open_time_requests': time_requests_qs.count(),
         'outbox_pending': EmailOutbox.objects.filter(status='pending').count(),
         'pitches_new': IdeaSubmission.objects.filter(status='new').count(),
+        'queries_unanswered': queries_base_qs.filter(status__in=['new', 'in_progress']).count() if can_manage_queries else 0,
         'team_members': TeamMember.objects.count(),
         'albums': Album.objects.count(),
         'media_items': MediaItem.objects.count(),
@@ -1582,6 +1938,7 @@ def portal_view(request):
         'media_items': MediaItem.objects.select_related('album').order_by('-id')[:60],
         'profile': profile,
         'is_super': is_super,
+        'can_manage_queries': can_manage_queries,
         'projects': projects_qs,
         'project_categories': ProjectCategory.objects.all(),
         'ideas': ideas_qs,
@@ -1606,6 +1963,21 @@ def portal_view(request):
         'time_requests': time_requests_qs,
         'reviewers': MemberProfile.objects.select_related('user').filter(is_active=True),
         'pitches': pitches_qs,
+        'pitch_status_filter': pitch_status_filter,
+        'pitch_track_filter': pitch_track_filter,
+        'pitch_year_filter': pitch_year_filter,
+        'pitch_branch_filter': pitch_branch_filter,
+        'pitch_search': pitch_search,
+        'pitch_status_choices': IdeaSubmission.STATUS_CHOICES,
+        'pitch_track_choices': IdeaSubmission.TRACK_CHOICES,
+        'pitch_year_choices': IdeaSubmission.YEAR_CHOICES,
+        'pitch_branch_choices': IdeaSubmission.BRANCH_CHOICES,
+        'queries_list': queries_qs,
+        'query_status_filter': query_status_filter,
+        'query_category_filter': query_category_filter,
+        'query_search': query_search,
+        'query_status_choices': ClubQuery.STATUS_CHOICES,
+        'query_category_choices': ClubQuery.CATEGORY_CHOICES,
         'skill_tracks': tracks_qs,
         'team_members': team_members_qs,
         'divisions': Division.objects.all(),
@@ -1644,6 +2016,10 @@ def handle_csv_export(request, export_type):
             messages.error(request, "Permission denied: You do not have permission to export pitch data.")
             return redirect(f"{reverse('accounts:admin_portal')}?tab=ideas")
 
+    elif export_type == 'queries':
+        if not can_access_queries_tab(request.user, profile):
+            return render(request, '403.html', status=403)
+
     def sanitize_csv_cell(val):
         if val is None:
             return ''
@@ -1658,12 +2034,12 @@ def handle_csv_export(request, export_type):
     if export_type == 'applications':
         response['Content-Disposition'] = f'attachment; filename="omnimatrix_applications_{timestamp}.csv"'
         writer = csv.writer(response)
-        writer.writerow(['ID', 'Name', 'Email', 'Year', 'Branch', 'Status', 'Submitted At', 'Skills', 'Skill Levels', 'Why Join'])
+        writer.writerow(['ID', 'Name', 'Email', 'Year', 'Branch', 'Branch Other', 'Status', 'Submitted At', 'Skills', 'Skill Levels', 'Why Join', 'Internal Notes'])
         for a in Application.objects.all():
             row = [
                 a.id, a.name, a.email, a.get_year_display(), a.get_branch_display(),
-                a.get_status_display(), a.submitted_at.strftime('%Y-%m-%d %H:%M'),
-                a.skills, str(a.skill_levels), a.why_join
+                a.branch_other, a.get_status_display(), a.submitted_at.strftime('%Y-%m-%d %H:%M'),
+                a.skills, str(a.skill_levels), a.why_join, a.notes
             ]
             writer.writerow([sanitize_csv_cell(col) for col in row])
         return response
@@ -1684,12 +2060,26 @@ def handle_csv_export(request, export_type):
     elif export_type == 'pitches':
         response['Content-Disposition'] = f'attachment; filename="omnimatrix_idea_pitches_{timestamp}.csv"'
         writer = csv.writer(response)
-        writer.writerow(['ID', 'Name', 'Email', 'Year', 'Branch', 'Title', 'Track', 'Status', 'Submitted At', 'Description'])
+        writer.writerow(['ID', 'Name', 'Email', 'Year', 'Branch', 'Branch Other', 'Title', 'Track', 'Status', 'Reviewer Notes', 'Submitted At', 'Description'])
         for s in IdeaSubmission.objects.all():
             row = [
                 s.id, s.name, s.email, s.get_year_display(), s.get_branch_display(),
-                s.title, s.get_track_display(), s.get_status_display(),
-                s.submitted_at.strftime('%Y-%m-%d %H:%M'), s.description
+                getattr(s, 'branch_other', ''), s.title, s.get_track_display(), s.get_status_display(),
+                s.reviewer_notes, s.submitted_at.strftime('%Y-%m-%d %H:%M'), s.description
+            ]
+            writer.writerow([sanitize_csv_cell(col) for col in row])
+        return response
+
+    elif export_type == 'queries':
+        response['Content-Disposition'] = f'attachment; filename="omnimatrix_queries_{timestamp}.csv"'
+        writer = csv.writer(response)
+        writer.writerow(['Reference ID', 'Name', 'Email', 'Category', 'Subject', 'Status', 'Public Opt-In', 'Published', 'Public Question', 'Assigned To', 'Public Answer', 'Internal Notes', 'Created At', 'Message'])
+        for q in scoped_queries_qs(request.user, profile):
+            row = [
+                q.reference_id, q.name, q.email, q.get_category_display(), q.subject,
+                q.get_status_display(), q.is_public_requested, q.is_public_published, q.public_question,
+                q.assigned_to.name if q.assigned_to else '', q.public_answer, q.internal_notes,
+                q.created_at.strftime('%Y-%m-%d %H:%M'), q.message
             ]
             writer.writerow([sanitize_csv_cell(col) for col in row])
         return response
@@ -1727,20 +2117,19 @@ def handle_csv_export(request, export_type):
     raise Http404("Unknown export type")
 
 
+@login_required
 def health_check_view(request):
     """
     System and Email Deliverability Health Dashboard (/admin-portal/health/)
     Restricted to Core Team Leads and Super Admins.
     """
     if not is_authorized_staff(request.user):
-        messages.error(request, "Access restricted.")
-        return redirect('accounts:dashboard')
+        return render(request, '403.html', status=403)
 
     profile = getattr(request.user, 'member_profile', None)
     is_super = request.user.is_superuser or (profile and profile.role in ['super_admin', 'core_team_lead'])
     if not is_super:
-        messages.error(request, "Permission denied: System Health is restricted to Core Team Leads and Super Admins.")
-        return redirect('accounts:admin_portal')
+        return render(request, '403.html', status=403)
 
     if getattr(settings, 'REQUIRE_2FA_FOR_ADMINS', not settings.DEBUG) and not getattr(request.user, 'is_verified', lambda: False)():
         request.session['pre_2fa_user_id'] = request.user.id

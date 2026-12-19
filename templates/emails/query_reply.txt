@@ -1,0 +1,7 @@
+Hello {{ query.first_name }},
+
+Our team has replied to your query {{ query.reference_id }} ({{ query.subject }}):
+
+{{ query.public_answer }}
+
+— Omnimatrix Team

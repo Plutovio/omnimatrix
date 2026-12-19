@@ -38,7 +38,7 @@ class IdeaAdmin(admin.ModelAdmin):
 class IdeaSubmissionResource(resources.ModelResource):
     class Meta:
         model = IdeaSubmission
-        fields = ('id', 'name', 'email', 'year', 'branch', 'title', 'track', 'status', 'submitted_at', 'reviewer_notes')
+        fields = ('id', 'name', 'email', 'year', 'branch', 'branch_other', 'title', 'track', 'status', 'submitted_at', 'reviewer_notes')
 
 
 def convert_to_idea_action(modeladmin, request, queryset):
@@ -90,9 +90,9 @@ class IdeaSubmissionAdmin(ExportActionModelAdmin):
     list_filter = ['status', 'track', 'year', 'branch']
     search_fields = ['title', 'name', 'email', 'description']
     actions = [convert_to_idea_action]
-    readonly_fields = ['name', 'email', 'year', 'branch', 'title', 'description', 'track', 'submitted_at', 'converted_idea', 'website']
+    readonly_fields = ['name', 'email', 'year', 'branch', 'branch_other', 'title', 'description', 'track', 'submitted_at', 'converted_idea', 'website']
     fieldsets = [
-        ('Submission Info', {'fields': ['title', 'name', 'email', 'year', 'branch', 'track', 'description', 'submitted_at']}),
+        ('Submission Info', {'fields': ['title', 'name', 'email', 'year', 'branch', 'branch_other', 'track', 'description', 'submitted_at']}),
         ('Reviewer Evaluation', {'fields': ['status', 'reviewer_notes', 'converted_idea']}),
         ('Bot Filter', {'classes': ['collapse'], 'fields': ['website']}),
     ]

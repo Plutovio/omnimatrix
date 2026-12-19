@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Query Received | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="min-h-[70vh] flex items-center justify-center px-4 py-16">
+    <div class="text-center max-w-lg w-full glass-panel p-8 sm:p-12 border border-neon-green/30">
+        <div class="text-6xl mb-5">✉️</div>
+        <h1 class="font-display text-3xl sm:text-4xl font-black mb-3 text-white">Query <span class="neon-gradient-text">Received!</span></h1>
+        {% if reference_id %}
+        <div class="my-5 inline-block px-5 py-2.5 rounded-xl bg-emerald-950/50 border border-neon-green/40 font-mono text-sm text-neon-green font-bold">
+            Reference ID: {{ reference_id }}
+        </div>
+        {% endif %}
+        <p class="text-sm text-zinc-300 leading-relaxed mb-4">
+            Thank you for reaching out to Omnimatrix. Our team has received your question and will reply as soon as possible.
+        </p>
+        {% if email %}
+        <p class="text-xs font-mono text-matrix-muted mb-8">
+            An acknowledgement email has been sent to <strong class="text-white">{{ email }}</strong>.
+        </p>
+        {% endif %}
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <a href="/queries/" class="pill-btn-glow min-h-[48px] !px-7 !py-3 !text-xs">Back to Queries &amp; FAQ →</a>
+            <a href="/" class="pill-btn-subtle min-h-[48px] !px-7 !py-3 !text-xs">Return Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -3,27 +3,38 @@
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <!-- About Section -->
-    <div class="mb-20 animate-on-scroll">
-        <div class="section-label mb-3">// ABOUT OMNIMATRIX</div>
-        <h1 class="text-3xl sm:text-5xl font-black mb-4">The People, Vision & <span class="neon-text-green">Culture</span></h1>
-        <p class="text-dark-text text-xl mb-12 max-w-3xl">Get to know the ethos driving our club and the teams engineering solutions.</p>
+    <div id="about" class="mb-20 animate-on-scroll scroll-mt-24">
+        <div class="font-mono text-xs tracking-widest text-neon-green uppercase mb-3">// ABOUT OMNIMATRIX</div>
+        <h1 class="font-display text-3xl sm:text-5xl font-black mb-4 text-white">The People, Vision &amp; <span class="neon-gradient-text">Culture</span></h1>
+        <p class="text-matrix-muted text-lg mb-12 max-w-3xl leading-relaxed">
+            Omnimatrix is a student-run AI, robotics, and engineering club where curiosity turns into working hardware, open-source software, and published research.
+        </p>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-            <div class="glass-card rounded-2xl p-8 border-t-2" style="border-top-color:#00ff88">
-                <h3 class="text-xl font-bold mb-4 neon-text-green flex items-center gap-2"><span>🎯</span> Our Mission</h3>
-                <p class="text-dark-text leading-relaxed">{{ about.mission }}</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+            <div class="glass-panel p-8 border-t-2" style="border-top-color:#19f58b">
+                <div class="text-[10px] font-mono text-neon-green uppercase tracking-widest mb-2">01 // Purpose</div>
+                <h3 class="font-display text-xl font-bold mb-3 text-white flex items-center gap-2"><span>🎯</span> Our Mission</h3>
+                <p class="text-zinc-300 text-sm leading-relaxed">{{ about.mission }}</p>
             </div>
-            <div class="glass-card rounded-2xl p-8 border-t-2" style="border-top-color:#00d4ff">
-                <h3 class="text-xl font-bold mb-4 neon-text-blue flex items-center gap-2"><span>🔭</span> Our Vision</h3>
-                <p class="text-dark-text leading-relaxed">{{ about.vision }}</p>
+            <div class="glass-panel p-8 border-t-2" style="border-top-color:#5dffb0">
+                <div class="text-[10px] font-mono text-neon-green uppercase tracking-widest mb-2">02 // Direction</div>
+                <h3 class="font-display text-xl font-bold mb-3 text-white flex items-center gap-2"><span>🔭</span> Our Vision</h3>
+                <p class="text-zinc-300 text-sm leading-relaxed">{{ about.vision }}</p>
             </div>
-            <div class="glass-card rounded-2xl p-8 border-t-2" style="border-top-color:#fbbf24">
-                <h3 class="text-xl font-bold mb-4 text-amber-400 flex items-center gap-2"><span>💡</span> What We Believe</h3>
-                <p class="text-dark-text leading-relaxed">{{ about.what_we_believe }}</p>
+            <div class="glass-panel p-8 border-t-2" style="border-top-color:#fbbf24">
+                <div class="text-[10px] font-mono text-amber-400 uppercase tracking-widest mb-2">03 // Core Values</div>
+                <h3 class="font-display text-xl font-bold mb-3 text-white flex items-center gap-2"><span>💡</span> What We Believe</h3>
+                <p class="text-zinc-300 text-sm leading-relaxed">{{ about.what_we_believe }}</p>
+                <div class="flex flex-wrap gap-2 mt-4">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-mono border border-amber-400/30 bg-amber-950/20 text-amber-300">Build to Learn</span>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-mono border border-neon-green/30 bg-emerald-950/20 text-neon-green">Open Collaboration</span>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-mono border border-white/15 bg-white/5 text-zinc-300">Beginner Friendly</span>
+                </div>
             </div>
-            <div class="glass-card rounded-2xl p-8 border-t-2" style="border-top-color:#9d4edd">
-                <h3 class="text-xl font-bold mb-4 text-purple-400 flex items-center gap-2"><span>⚡</span> What Makes Us Different</h3>
-                <p class="text-dark-text leading-relaxed">{{ about.what_makes_us_different }}</p>
+            <div class="glass-panel p-8 border-t-2" style="border-top-color:#19f58b">
+                <div class="text-[10px] font-mono text-neon-green uppercase tracking-widest mb-2">04 // Our Edge</div>
+                <h3 class="font-display text-xl font-bold mb-3 text-white flex items-center gap-2"><span>⚡</span> What Makes Us Different</h3>
+                <p class="text-zinc-300 text-sm leading-relaxed">{{ about.what_makes_us_different }}</p>
             </div>
         </div>
     </div>
@@ -46,33 +57,63 @@
 
     <!-- Divisions -->
     <div class="mb-20">
-        <div class="section-label mb-3">// TEAMS & DIVISIONS</div>
-        <h2 class="text-3xl font-bold mb-8 text-white">Our Engineering <span class="neon-text-blue">Divisions</span></h2>
+        <div class="font-mono text-xs tracking-widest text-neon-green uppercase mb-3">// TEAMS &amp; DIVISIONS</div>
+        <h2 class="font-display text-3xl font-bold mb-8 text-white">Our Engineering <span class="neon-gradient-text">Divisions</span></h2>
 
-        {% for division in divisions %}
-        <div class="mb-14 animate-on-scroll">
-            <div class="flex items-center gap-4 mb-6">
-                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background:linear-gradient(135deg,#00ff8820,#00d4ff20); border:1px solid #00ff8840">{{ division.icon|default:"⚡" }}</div>
-                <div>
-                    <h3 class="text-2xl font-bold text-white">{{ division.name }}</h3>
-                    {% if division.description %}<p class="text-dark-text text-sm">{{ division.description }}</p>{% endif %}
+        {% for card in division_cards %}
+        <div id="division-{{ card.division.slug }}" class="glass-panel p-6 sm:p-8 mb-8 scroll-mt-24">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6 pb-4 border-b border-white/10">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-emerald-950/50 border border-neon-green/40 flex-shrink-0">
+                        {{ card.division.icon|default:"⚡" }}
+                    </div>
+                    <div>
+                        <h3 class="font-display text-2xl font-bold text-white">{{ card.division.name }}</h3>
+                        <p class="text-matrix-muted text-sm mt-1 max-w-2xl leading-relaxed">
+                            {{ card.division.description|default:"Collaborative engineering division within Omnimatrix." }}
+                        </p>
+                    </div>
+                </div>
+                <span class="px-3 py-1 rounded-full text-[11px] font-mono border border-neon-green/30 bg-emerald-950/30 text-neon-green whitespace-nowrap self-start">
+                    {{ card.total_count }} active member{{ card.total_count|pluralize }}
+                </span>
+            </div>
+
+            {% if card.leads %}
+            <div class="mb-5">
+                <div class="text-[10px] font-mono uppercase tracking-widest text-neon-green mb-3">★ Division Lead{{ card.leads|length|pluralize }}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    {% for member in card.leads %}
+                        {% include 'community/member_card.html' with member=member %}
+                    {% endfor %}
                 </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {% for member in division.members.all %}
-                    {% if member.is_active %}
+            {% endif %}
+
+            {% if card.members %}
+            <div>
+                <div class="text-[10px] font-mono uppercase tracking-widest text-matrix-muted mb-3">Members</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {% for member in card.members %}
                         {% include 'community/member_card.html' with member=member %}
-                    {% endif %}
-                {% empty %}
-                    <div class="col-span-full text-xs font-mono text-dark-text">Division members will appear here as they are added in Admin.</div>
-                {% endfor %}
+                    {% endfor %}
+                </div>
             </div>
+            {% elif not card.leads %}
+            <div class="text-xs font-mono text-matrix-muted py-3">
+                Members and leads for this division can be assigned from the Admin Panel.
+            </div>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div class="glass-panel p-10 text-center text-matrix-muted font-mono text-xs">
+            No divisions configured yet. Add divisions in Admin to display them here.
         </div>
         {% endfor %}
     </div>
 
     <!-- Updates Feed -->
-    <div class="mt-20 border-t border-dark-border pt-12">
+    <div id="updates" class="mt-20 border-t border-white/10 pt-12 scroll-mt-24">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
                 <div class="section-label mb-2">// CLUB FEED</div>

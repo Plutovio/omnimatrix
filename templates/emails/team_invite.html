@@ -1,0 +1,47 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}You're Invited to the Omnimatrix Team Portal{% endblock %}
+
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #19f58b; text-transform: uppercase; margin-bottom: 8px;">
+  &gt; TEAM INVITATION
+</p>
+
+<h2 style="font-size: 22px; color: #ffffff; margin-top: 0; margin-bottom: 16px;">
+  Welcome, {{ display_name }}!
+</h2>
+
+<p>
+  An administrator has created an invite-only team account for you on the <strong>Omnimatrix</strong> portal with the role <strong>{{ role_label }}</strong>.
+</p>
+
+<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(25, 245, 139, 0.25); border-radius: 8px; padding: 16px; margin: 20px 0;">
+  <p style="margin: 4px 0;"><strong>Username:</strong> <span style="font-family: monospace; color: #19f58b;">{{ username }}</span></p>
+  <p style="margin: 4px 0;"><strong>Email:</strong> {{ email }}</p>
+  {% if invite_mode == 'temp_password' and temp_password %}
+  <p style="margin: 8px 0 4px 0;"><strong>Temporary Password:</strong> <span style="font-family: monospace; color: #19f58b; background: rgba(25,245,139,0.1); padding: 2px 8px; border-radius: 4px;">{{ temp_password }}</span></p>
+  <p style="margin: 6px 0 0 0; font-size: 12px; color: #94a3b8;">You will be asked to change this password when you first sign in.</p>
+  {% endif %}
+</div>
+
+{% if invite_mode == 'reset_link' and set_password_url %}
+<div style="text-align: center; margin: 24px 0;">
+  <a href="{{ set_password_url }}" class="cta-btn" style="display: inline-block; background: #19f58b; color: #060b09 !important; font-weight: 700; text-decoration: none; padding: 12px 28px; border-radius: 9999px;">
+    Set Your Password →
+  </a>
+  <p style="margin: 12px 0 0 0; font-size: 11px; color: #94a3b8; font-family: monospace;">
+    Or paste this link into your browser:<br>
+    <span style="color: #6ee7b7; word-break: break-all;">{{ set_password_url }}</span>
+  </p>
+</div>
+{% else %}
+<div style="text-align: center; margin: 24px 0;">
+  <a href="{{ login_url }}" class="cta-btn" style="display: inline-block; background: #19f58b; color: #060b09 !important; font-weight: 700; text-decoration: none; padding: 12px 28px; border-radius: 9999px;">
+    Sign In to Portal →
+  </a>
+</div>
+{% endif %}
+
+<p style="font-size: 12px; color: #94a3b8; margin-top: 24px;">
+  Registration for Omnimatrix is invite-only. If you did not expect this invitation, please contact the club administrators.
+</p>
+{% endblock %}

@@ -3,18 +3,28 @@
 {% block content %}
 <div class="max-w-[850px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
     <div class="text-center mb-10">
-        <div class="font-mono text-xs tracking-[0.28em] text-purple-300 uppercase mb-2">// INNOVATION INCUBATOR</div>
-        <h1 class="font-cinzel text-4xl sm:text-5xl font-black text-white">
-            SUBMIT YOUR <span class="glow-text-intense">IDEAS.</span>
+        <div class="font-mono text-xs tracking-[0.28em] text-neon-green uppercase mb-2">// INNOVATION INCUBATOR</div>
+        <h1 class="font-display text-4xl sm:text-5xl font-black text-white">
+            SUBMIT YOUR <span class="neon-gradient-text">IDEAS.</span>
         </h1>
-        <p class="text-base text-slate-300 max-w-xl mx-auto mt-3 font-light leading-relaxed">
+        <p class="text-base text-matrix-muted max-w-xl mx-auto mt-3 font-light leading-relaxed">
             Submit your idea and we will work on it. Every idea is read by our team, and no idea is too small. If you can envision it, we can explore building it together.
         </p>
     </div>
 
+    {% if error %}
+    <div class="glass-panel p-4 mb-6 border-red-500/50 text-red-300 text-xs flex items-center gap-3">
+        <span>⚠️</span> {{ error }}
+    </div>
+    {% endif %}
 
+    {% if form.non_field_errors %}
+    <div class="glass-panel p-4 mb-6 border-red-500/50 text-red-300 text-xs space-y-1">
+        {% for err in form.non_field_errors %}<p>⚠️ {{ err }}</p>{% endfor %}
+    </div>
+    {% endif %}
 
-    <div class="cyber-card p-8 sm:p-12">
+    <div class="glass-panel p-8 sm:p-12">
         <form method="post" novalidate>
             {% csrf_token %}
 
@@ -26,71 +36,109 @@
             <!-- Author info -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
                 <div>
-                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Your Full Name *</label>
-                    <input type="text" name="name" value="{{ form_data.name|default:'' }}" required
-                        class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                    <label for="id_idea_name" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Your Full Name *</label>
+                    <input type="text" id="id_idea_name" name="name" value="{{ form_data.name|default:'' }}" autocomplete="name" required
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none"
                         placeholder="e.g. Alex Sharma">
+                    {% for err in form.name.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
                 </div>
                 <div>
-                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Email Address *</label>
-                    <input type="email" name="email" value="{{ form_data.email|default:'' }}" required
-                        class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                    <label for="id_idea_email" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Email Address *</label>
+                    <input type="email" id="id_idea_email" name="email" value="{{ form_data.email|default:'' }}" autocomplete="email" inputmode="email" required
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none"
                         placeholder="alex@college.edu">
+                    {% for err in form.email.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
                 </div>
             </div>
 
             <!-- Year, Branch & Track -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
                 <div>
-                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Academic Year *</label>
-                    <select name="year" class="w-full px-4 py-3 rounded-xl bg-[#090512] border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none">
+                    <label for="id_idea_year" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Academic Year *</label>
+                    <select id="id_idea_year" name="year" required class="w-full px-4 py-3 rounded-xl bg-[#08100d] border border-white/15 text-white text-sm focus:border-neon-green focus:outline-none">
+                        <option value="">Select your year</option>
                         {% for val, label in year_choices %}
                         <option value="{{ val }}" {% if form_data.year == val %}selected{% endif %}>{{ label }}</option>
                         {% endfor %}
                     </select>
+                    {% for err in form.year.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
                 </div>
                 <div>
-                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Branch / Major *</label>
-                    <select name="branch" class="w-full px-4 py-3 rounded-xl bg-[#090512] border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none">
+                    <label for="idea-branch-select" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Branch / Major *</label>
+                    <select id="idea-branch-select" name="branch" required onchange="toggleIdeaOtherBranch()" class="w-full px-4 py-3 rounded-xl bg-[#08100d] border border-white/15 text-white text-sm focus:border-neon-green focus:outline-none">
+                        <option value="">Select your branch</option>
                         {% for val, label in branch_choices %}
                         <option value="{{ val }}" {% if form_data.branch == val %}selected{% endif %}>{{ label }}</option>
                         {% endfor %}
                     </select>
+                    {% for err in form.branch.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
                 </div>
                 <div>
-                    <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Domain Track *</label>
-                    <select name="track" class="w-full px-4 py-3 rounded-xl bg-[#090512] border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none">
+                    <label for="id_idea_track" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Domain Track *</label>
+                    <select id="id_idea_track" name="track" required class="w-full px-4 py-3 rounded-xl bg-[#08100d] border border-white/15 text-white text-sm focus:border-neon-green focus:outline-none">
+                        <option value="">Select a track</option>
                         {% for val, label in track_choices %}
                         <option value="{{ val }}" {% if form_data.track == val %}selected{% endif %}>{{ label }}</option>
                         {% endfor %}
                     </select>
+                    {% for err in form.track.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
                 </div>
+            </div>
+
+            <!-- Conditional Specify Branch -->
+            <div id="idea-branch-other-field" class="mb-6 {% if form_data.branch != 'other' %}hidden{% endif %}">
+                <label for="idea-branch-other-input" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Specify Branch *</label>
+                <input type="text" id="idea-branch-other-input" name="branch_other" value="{{ form_data.branch_other|default:'' }}"
+                    {% if form_data.branch == 'other' %}required{% endif %}
+                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-sm focus:border-neon-green focus:outline-none"
+                    placeholder="e.g. Aerospace, Metallurgy, Biotechnology...">
+                {% for err in form.branch_other.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
             </div>
 
             <!-- Idea Title -->
             <div class="mb-6">
-                <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Idea or Project Title *</label>
-                <input type="text" name="title" value="{{ form_data.title|default:'' }}" required
-                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none"
+                <label for="id_idea_title" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Idea or Project Title *</label>
+                <input type="text" id="id_idea_title" name="title" value="{{ form_data.title|default:'' }}" required
+                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-sm focus:border-neon-green focus:outline-none"
                     placeholder="e.g. Autonomous Solar Sorter Drone">
+                {% for err in form.title.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
             </div>
 
             <!-- Idea Description -->
             <div class="mb-8">
-                <label class="block text-xs font-mono tracking-wider text-purple-200 uppercase mb-2">Idea Description & Concept *</label>
-                <div class="p-3.5 rounded-xl bg-purple-950/30 border border-purple-500/20 text-xs text-slate-300 leading-relaxed mb-3">
-                    <span class="text-purple-300 font-mono font-bold">// HOW TO DESCRIBE YOUR IDEA:</span> What is the problem? How does technology (AI, Robotics, Hardware, or Software) solve it? What would the prototype look like?
+                <label for="id_idea_description" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Idea Description &amp; Concept *</label>
+                <div class="p-3.5 rounded-xl bg-emerald-950/20 border border-neon-green/20 text-xs text-zinc-300 leading-relaxed mb-3">
+                    <span class="text-neon-green font-mono font-bold">// HOW TO DESCRIBE YOUR IDEA:</span> What is the problem? How does technology (AI, Robotics, Hardware, or Software) solve it? What would the prototype look like?
                 </div>
-                <textarea name="description" rows="7" required
-                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-purple-500/30 text-white text-sm focus:border-purple-400 focus:outline-none resize-none"
+                <textarea id="id_idea_description" name="description" rows="7" required
+                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-sm focus:border-neon-green focus:outline-none resize-none"
                     placeholder="Describe your vision, target problem, and how you imagine building it...">{{ form_data.description|default:'' }}</textarea>
+                {% for err in form.description.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
             </div>
 
-            <button type="submit" class="btn-pill-primary w-full justify-center !py-3.5 !text-sm">
-                <span>SUBMIT IDEA TO OMNIMATRIX LAB</span>
-                <span>↗</span>
-            </button>
+            <div class="sticky bottom-0 z-20 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 sm:py-0 bg-[#08100d]/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none border-t border-white/10 sm:border-0 safe-bottom">
+                <button type="submit" class="pill-btn-glow w-full min-h-[48px] justify-center !py-3.5 !text-sm">
+                    <span>SUBMIT IDEA TO OMNIMATRIX LAB</span>
+                    <span>↗</span>
+                </button>
+            </div>
         </form>
     </div>
 </div>
+
+<script>
+function toggleIdeaOtherBranch() {
+    const select = document.getElementById('idea-branch-select');
+    const field = document.getElementById('idea-branch-other-field');
+    const input = document.getElementById('idea-branch-other-input');
+    if (select && select.value === 'other') {
+        field.classList.remove('hidden');
+        input.required = true;
+    } else if (field && input) {
+        field.classList.add('hidden');
+        input.required = false;
+    }
+}
+document.addEventListener('DOMContentLoaded', toggleIdeaOtherBranch);
+</script>
 {% endblock %}

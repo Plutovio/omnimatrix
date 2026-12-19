@@ -3,61 +3,33 @@
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#060b09">
     <title>{% block title %}OMNIMATRIX{% endblock %} | Build What's Next.</title>
+    <meta name="description" content="{% block meta_description %}Omnimatrix is a student-driven AI, robotics, and engineering club building autonomous systems, open-source software, and research.{% endblock %}">
+    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta property="og:site_name" content="Omnimatrix">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{% block og_title %}Omnimatrix — Build What's Next.{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}A student-driven AI, robotics, and engineering club crafting autonomous systems and open innovations.{% endblock %}">
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.png' %}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Omnimatrix — Build What's Next.">
+    <meta name="twitter:description" content="Student-driven AI, robotics, and research club.">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo.png' %}">
     <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/logo.png' %}">
     
-    <!-- Google Fonts: Pixelify Sans, Silkscreen, Space Grotesk, Chakra Petch, Inter, JetBrains Mono -->
+    <!-- Google Fonts: trimmed to used families/weights with display=swap -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Pixelify+Sans:wght@600;700&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matrix-bg': '#060b09',
-            'matrix-bg-alt': '#09120e',
-            'matrix-surface': 'rgba(8, 16, 13, 0.72)',
-            'matrix-surface-solid': '#0c1813',
-            'matrix-card': 'rgba(10, 20, 16, 0.75)',
-            'neon-green': '#19f58b',
-            'neon-hover': '#5dffb0',
-            'neon-glow': 'rgba(25, 245, 139, 0.35)',
-            'matrix-border': 'rgba(255, 255, 255, 0.08)',
-            'matrix-border-hover': 'rgba(25, 245, 139, 0.45)',
-            'matrix-border-glow': 'rgba(25, 245, 139, 0.65)',
-            'matrix-muted': 'rgba(255, 255, 255, 0.65)',
-            'matrix-subtle': 'rgba(255, 255, 255, 0.40)',
-          },
-          fontFamily: {
-            'pixel': ['"Pixelify Sans"', '"Silkscreen"', 'monospace'],
-            'silkscreen': ['"Silkscreen"', 'monospace'],
-            'cinzel': ['"Space Grotesk"', 'sans-serif'],
-            'minecraft': ['"Pixelify Sans"', '"Silkscreen"', 'monospace'],
-            'display': ['"Space Grotesk"', 'sans-serif'],
-            'tech': ['"Chakra Petch"', 'sans-serif'],
-            'sans': ['"Space Grotesk"', '"Inter"', 'sans-serif'],
-            'inter': ['"Inter"', 'sans-serif'],
-            'mono': ['"JetBrains Mono"', 'monospace'],
-          },
-          borderRadius: {
-            'panel': '16px',
-            'card': '14px',
-            'button': '12px',
-          },
-          boxShadow: {
-            'neon': '0 0 24px rgba(25, 245, 139, 0.35)',
-            'neon-lg': '0 0 40px rgba(25, 245, 139, 0.45)',
-            'neon-sm': '0 0 14px rgba(25, 245, 139, 0.25)',
-            'glass': '0 8px 32px rgba(0, 0, 0, 0.55)',
-          }
-        },
-      }
-    }
-    </script>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Pixelify+Sans:wght@600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Pixelify+Sans:wght@600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+
+    <!-- Compiled Tailwind CSS (no runtime CDN) -->
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
     <style>
         :root {
             --bg-base: #060b09;
@@ -66,7 +38,13 @@
             --surface-glass: rgba(8, 16, 13, 0.72);
             --surface-border: rgba(255, 255, 255, 0.08);
             --text-white: #ffffff;
-            --text-muted: rgba(255, 255, 255, 0.65);
+            --text-muted: rgba(255, 255, 255, 0.78);
+        }
+
+        /* Visible keyboard focus states for full accessibility */
+        :focus-visible {
+            outline: 2px solid #19f58b !important;
+            outline-offset: 2px !important;
         }
 
         * { box-sizing: border-box; }
@@ -381,19 +359,69 @@
             border-radius: 9999px !important;
         }
 
-        /* Motion Accessibility */
+        /* Motion Accessibility & Mobile Performance */
+        @media (max-width: 767px) {
+            input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="search"], input[type="tel"], input[type="number"], select, textarea, .cyber-input {
+                font-size: 16px !important; /* Prevent iOS auto-zoom */
+                min-height: 44px;
+            }
+            .btn-circle-arrow {
+                min-width: 44px !important;
+                min-height: 44px !important;
+            }
+            .hero-parallax-drift, .banner-sway {
+                animation: none !important;
+                transform: none !important;
+            }
+            .matrix-noise-bg {
+                display: none !important;
+            }
+        }
         @media (prefers-reduced-motion: reduce) {
             * {
                 animation: none !important;
                 transition: none !important;
             }
         }
+
+        /* Safe Area Support & Word Wrapping */
+        .safe-top { padding-top: env(safe-area-inset-top); }
+        .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+        .safe-x {
+            padding-left: max(1rem, env(safe-area-inset-left));
+            padding-right: max(1rem, env(safe-area-inset-right));
+        }
+        p, h1, h2, h3, h4, a, li { overflow-wrap: break-word; }
+
+        /* Horizontal scroll-snap gallery/carousel helper */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Cold-start / Navigation Loading Indicator */
+        #nav-loading-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            width: 0%;
+            background: linear-gradient(90deg, #19f58b, #5dffb0);
+            box-shadow: 0 0 10px rgba(25, 245, 139, 0.65);
+            z-index: 999999;
+            transition: width 0.25s ease, opacity 0.2s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
 <body class="min-h-screen text-zinc-100 selection:bg-emerald-600 selection:text-black">
+<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[999999] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-neon-green focus:text-[#060b09] focus:font-bold focus:text-sm">Skip to main content</a>
+<div id="nav-loading-bar" aria-hidden="true"></div>
+<div id="cold-start-toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[999998] px-4 py-2.5 rounded-xl bg-[#0c1813]/95 border border-neon-green/40 text-xs font-mono text-neon-green shadow-2xl" role="status" aria-live="polite">
+    Waking up server, please wait a moment…
+</div>
 <div class="matrix-noise-bg" aria-hidden="true"></div>
-<canvas id="matrix-network-bg" class="fixed inset-0 pointer-events-none" style="z-index: -1;" aria-hidden="true"></canvas>
+<canvas id="matrix-network-bg" class="fixed inset-0 pointer-events-none hidden md:block" style="z-index: -1;" aria-hidden="true"></canvas>
 
 <!-- Header Navbar: Dynamic Blur on Scroll -->
 <header id="main-navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
@@ -415,7 +443,7 @@
         </a>
 
         <!-- Desktop Navigation Tabs: Active Green Dot & Underline -->
-        <nav class="hidden lg:flex items-center gap-1.5 font-sans text-xs font-medium">
+        <nav aria-label="Main navigation" class="hidden lg:flex items-center gap-1.5 font-sans text-xs font-medium">
             <a href="/" class="relative px-3.5 py-2 transition-all flex flex-col items-center {% if request.path == '/' %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
                 <span>Home</span>
                 {% if request.path == '/' %}
@@ -477,12 +505,19 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b] mt-1"></span>
                 {% endif %}
             </a>
+
+            <a href="/queries/" class="relative px-3.5 py-2 transition-all flex flex-col items-center {% if '/queries/' in request.path %}text-neon-green font-bold{% else %}text-zinc-300 hover:text-white{% endif %}">
+                <span>Queries</span>
+                {% if '/queries/' in request.path %}
+                <span class="w-1.5 h-1.5 rounded-full bg-neon-green shadow-[0_0_8px_#19f58b] mt-1"></span>
+                {% endif %}
+            </a>
         </nav>
 
         <!-- Right Buttons: Search, Team Login / Admin, Primary Neon CTA -->
         <div class="flex items-center gap-3">
             <!-- Search trigger (Ctrl+K) -->
-            <button onclick="openSearchModal()" class="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center hover:border-neon-green hover:text-neon-green text-zinc-300 transition-all" title="Site-wide Search (Ctrl+K)">
+            <button type="button" onclick="openSearchModal()" aria-label="Open search" class="min-w-[44px] min-h-[44px] w-10 h-10 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center hover:border-neon-green hover:text-neon-green text-zinc-300 transition-all" title="Site-wide Search (Ctrl+K)">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
@@ -513,10 +548,12 @@
                             </span>
                         </div>
 
+                        {% if request.user.is_staff or request.user.is_superuser or request.user.member_profile.role == 'super_admin' or request.user.member_profile.role == 'core_team_lead' or request.user.member_profile.role == 'division_lead' or request.user.member_profile.role == 'application_reviewer' or request.user.member_profile.role == 'content_contributor' %}
                         <a href="/admin-portal/" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg text-neon-green hover:bg-emerald-950/50 font-semibold transition-colors">
                             <span>⚡</span>
                             <span>In-Website Admin Hub</span>
                         </a>
+                        {% endif %}
 
                         <a href="/dashboard/" class="flex items-center gap-2 px-3 py-2 text-xs rounded-lg text-zinc-300 hover:text-white hover:bg-white/5 transition-colors">
                             <span>📊</span>
@@ -553,47 +590,67 @@
             </a>
 
             <!-- Mobile / Tablet Drawer Button -->
-            <button type="button" aria-label="Toggle navigation menu" class="lg:hidden text-zinc-300 hover:text-white p-2 -mr-1" onclick="document.getElementById('mobile-drawer').classList.toggle('hidden')">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button type="button" id="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-drawer" class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-200 hover:text-neon-green rounded-xl border border-white/10 bg-white/[0.03]" onclick="toggleMobileDrawer()">
+                <svg id="mobile-menu-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+                <svg id="mobile-menu-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
     </div>
 
-    <!-- Mobile & Tablet Drawer -->
-    <div id="mobile-drawer" class="hidden lg:hidden glass-panel !rounded-none border-t border-white/10 px-6 py-5 space-y-2 font-sans max-h-[calc(100vh-80px)] overflow-y-auto">
-        <button type="button" onclick="document.getElementById('mobile-drawer').classList.add('hidden'); openSearchModal();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-zinc-300 hover:text-white mb-2">
+    <!-- Mobile & Tablet Full-Height Slide-Down Drawer -->
+    <div id="mobile-drawer" class="hidden lg:hidden fixed inset-x-0 top-20 bottom-0 bg-[#060b09]/98 backdrop-blur-xl border-t border-white/10 px-5 py-5 space-y-1.5 font-sans overflow-y-auto safe-bottom z-50" role="navigation" aria-label="Mobile navigation">
+        <button type="button" onclick="closeMobileDrawer(); openSearchModal();" class="w-full min-h-[48px] flex items-center gap-3 px-4 py-3 rounded-xl bg-white/[0.05] border border-white/10 text-sm text-zinc-200 hover:text-white mb-3">
             <svg class="w-4 h-4 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
-            <span>Search projects, events, ideas...</span>
+            <span>Search projects, events, ideas, memories...</span>
         </button>
-        <a href="/" class="block text-sm text-zinc-200 py-2">Home</a>
-        <a href="/projects/" class="block text-sm text-zinc-200 py-2">Projects</a>
-        <a href="/ideas/" class="block text-sm text-zinc-200 py-2">Ideas Roadmap</a>
-        <a href="/ideas/submit/" class="block text-sm text-neon-green py-2 font-semibold">✨ Submit Your Ideas</a>
-        <a href="/community/skills/" class="block text-sm text-zinc-200 py-2">Skill Tracks</a>
-        <a href="/community/" class="block text-sm text-zinc-200 py-2">Community</a>
-        <a href="/events/" class="block text-sm text-zinc-200 py-2">Events &amp; Competitions</a>
-        <a href="/memories/" class="block text-sm text-zinc-200 py-2">Memories Archive</a>
-        <div class="border-t border-white/10 my-2 pt-2">
+        <a href="/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-zinc-100 hover:bg-white/5">Home</a>
+        <a href="/projects/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-zinc-100 hover:bg-white/5">Projects</a>
+
+        <!-- Tap-driven Ideas Accordion -->
+        <div class="rounded-xl bg-white/[0.02] border border-white/5">
+            <button type="button" id="mobile-ideas-toggle" aria-expanded="false" aria-controls="mobile-ideas-submenu" onclick="toggleMobileIdeasSubmenu()" class="w-full min-h-[48px] px-3 flex items-center justify-between text-base text-zinc-100">
+                <span>Ideas</span>
+                <span id="mobile-ideas-chevron" class="text-xs text-neon-green transition-transform">▼</span>
+            </button>
+            <div id="mobile-ideas-submenu" class="hidden px-3 pb-2 space-y-1 border-t border-white/5">
+                <a href="/ideas/" class="flex items-center gap-2.5 min-h-[44px] px-3 rounded-lg text-sm text-zinc-200 hover:bg-white/5">💡 Roadmap &amp; Concepts</a>
+                <a href="/ideas/submit/" class="flex items-center gap-2.5 min-h-[44px] px-3 rounded-lg text-sm text-neon-green font-semibold hover:bg-emerald-950/40">✨ Submit Your Ideas</a>
+            </div>
+        </div>
+
+        <a href="/community/skills/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-zinc-100 hover:bg-white/5">Skill Tracks</a>
+        <a href="/community/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-zinc-100 hover:bg-white/5">Community</a>
+        <a href="/events/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-zinc-100 hover:bg-white/5">Events &amp; Competitions</a>
+        <a href="/memories/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-zinc-100 hover:bg-white/5">Memories Archive</a>
+        <a href="/queries/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-zinc-100 hover:bg-white/5">Queries &amp; FAQ</a>
+
+        <div class="border-t border-white/10 my-3 pt-3 space-y-2">
         {% if not request.user.is_authenticated %}
-        <a href="/login/" class="block text-sm text-neon-green py-2 font-semibold">Team Login</a>
+            <a href="/login/" class="flex items-center justify-center min-h-[48px] rounded-xl border border-white/15 text-sm font-semibold text-white">Team Login</a>
+            <a href="/apply/" class="pill-btn-glow w-full min-h-[48px] !text-sm">Join the Matrix →</a>
         {% else %}
-        <a href="/admin-portal/" class="block text-sm text-neon-green font-bold py-2">⚡ Admin Portal</a>
-        <a href="/dashboard/" class="block text-sm text-neon-green py-2">Member Dashboard</a>
-        <form method="post" action="/logout/">
-            {% csrf_token %}
-            <button type="submit" class="block w-full text-left text-sm text-red-400 py-2">Logout</button>
-        </form>
+            <a href="/dashboard/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-neon-green font-semibold hover:bg-emerald-950/30">Dashboard</a>
+            {% if request.user.is_staff or request.user.is_superuser or request.user.member_profile.role == 'super_admin' or request.user.member_profile.role == 'core_team_lead' or request.user.member_profile.role == 'division_lead' or request.user.member_profile.role == 'application_reviewer' or request.user.member_profile.role == 'content_contributor' %}
+            <a href="/admin-portal/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-neon-green font-bold hover:bg-emerald-950/30">⚡ Admin Portal</a>
+            {% endif %}
+            <a href="/profile/edit/" class="flex items-center min-h-[48px] px-3 rounded-xl text-base text-zinc-200 hover:bg-white/5">Edit Profile</a>
+            <form method="post" action="/logout/">
+                {% csrf_token %}
+                <button type="submit" class="w-full min-h-[48px] px-3 rounded-xl text-left text-base text-red-400 hover:bg-red-950/20">Logout</button>
+            </form>
         {% endif %}
         </div>
     </div>
 </header>
 
 <!-- Main Page Content -->
-<main class="pt-[80px]">
+<main id="main-content" tabindex="-1" class="pt-[80px] focus:outline-none">
     {% if messages %}
     <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
         <div class="space-y-3">
@@ -613,9 +670,9 @@
 </main>
 
 <!-- Footer -->
-<footer class="mt-28 border-t border-white/10 bg-[#060b09] relative overflow-hidden">
-    <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+<footer class="mt-20 sm:mt-28 border-t border-white/10 bg-[#060b09] relative overflow-hidden safe-bottom">
+    <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10 mb-10 sm:mb-12">
             <div class="md:col-span-2 space-y-4">
                 <div class="flex items-center gap-3.5">
                     <div class="w-9 h-9 rounded-xl overflow-hidden border border-neon-green/40 bg-[#09120e] shadow-[0_0_14px_rgba(25,245,139,0.3)] flex items-center justify-center">
@@ -646,6 +703,7 @@
                 <ul class="space-y-2.5 text-xs font-sans text-matrix-muted">
                     <li><a href="/community/" class="hover:text-neon-green transition-colors">People & Divisions</a></li>
                     <li><a href="/apply/" class="text-neon-green hover:underline font-semibold transition-colors">Join the Matrix ↗</a></li>
+                    <li><a href="/queries/" class="hover:text-neon-green transition-colors">Queries &amp; FAQ</a></li>
                     <li><a href="/login/" class="hover:text-neon-green transition-colors">Team Portal</a></li>
                     {% if site_config.email %}
                     <li><a href="mailto:{{ site_config.email }}" class="hover:text-neon-green transition-colors">{{ site_config.email }}</a></li>
@@ -656,259 +714,49 @@
 
         <div class="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-matrix-subtle font-mono">
             <div>© {% now "Y" %} OMNIMATRIX TECH COMMUNITY. CRAFTED WITH PRIDE.</div>
+            <div class="flex items-center gap-5">
+                <a href="/privacy/" class="text-zinc-400 hover:text-neon-green transition-colors">Privacy Policy</a>
+                <a href="/terms/" class="text-zinc-400 hover:text-neon-green transition-colors">Terms of Use</a>
+            </div>
             <div class="text-neon-green font-medium tracking-wider">BUILD WHAT'S NEXT · ONE BLOCK AT A TIME.</div>
         </div>
     </div>
 </footer>
 
-<!-- Lightbox Modal -->
-<div id="lightbox" class="fixed inset-0 z-[99999] bg-black/95 hidden items-center justify-center p-4" onclick="closeLightbox()">
-    <button onclick="closeLightbox()" class="absolute top-6 right-6 text-zinc-400 hover:text-white text-3xl font-light">✕</button>
-    <img id="lightbox-img" src="" alt="Enlarged" class="max-w-[92vw] max-h-[88vh] object-contain rounded-2xl border border-neon-green/40 shadow-2xl">
+<!-- Lightbox Modal (Touch & Swipe Friendly) -->
+<div id="lightbox" class="fixed inset-0 z-[99999] bg-black/95 hidden items-center justify-center p-4 safe-top safe-bottom" onclick="closeLightbox()" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <button type="button" onclick="event.stopPropagation(); closeLightbox();" aria-label="Close image viewer" class="absolute top-4 right-4 z-10 w-12 h-12 rounded-full bg-black/80 border border-white/25 text-white hover:border-neon-green hover:text-neon-green text-2xl flex items-center justify-center">✕</button>
+    <button type="button" id="lightbox-prev" onclick="event.stopPropagation(); stepLightbox(-1);" aria-label="Previous image" class="hidden absolute left-3 top-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-black/80 border border-white/25 text-white hover:border-neon-green text-xl items-center justify-center">←</button>
+    <img id="lightbox-img" src="" alt="Enlarged" class="max-w-[94vw] max-h-[82vh] object-contain rounded-2xl border border-neon-green/40 shadow-2xl" onclick="event.stopPropagation()">
+    <button type="button" id="lightbox-next" onclick="event.stopPropagation(); stepLightbox(1);" aria-label="Next image" class="hidden absolute right-3 top-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-black/80 border border-white/25 text-white hover:border-neon-green text-xl items-center justify-center">→</button>
 </div>
 
-<!-- Ctrl+K Site-Wide Search Modal -->
-<div id="search-modal" class="fixed inset-0 z-[99999] bg-black/85 backdrop-blur-md hidden items-start justify-center pt-12 sm:pt-24 px-3 sm:px-4" onclick="closeSearchModal(event)">
-    <div class="max-w-2xl w-full glass-panel p-4 sm:p-6 border-neon-green/30 shadow-2xl" onclick="event.stopPropagation()">
-        <form action="/search/" method="get" class="relative">
-            <div class="flex items-center gap-3.5 border-b border-white/10 pb-4">
+<!-- Ctrl+K Site-Wide Search Modal (Full-screen on Mobile) -->
+<div id="search-modal" class="fixed inset-0 z-[99999] bg-black/90 sm:bg-black/85 backdrop-blur-md hidden items-stretch sm:items-start justify-center sm:pt-24 sm:px-4" onclick="closeSearchModal(event)" role="dialog" aria-modal="true" aria-label="Site search">
+    <div class="w-full h-[100dvh] sm:h-auto sm:max-w-2xl bg-[#08100d] sm:glass-panel p-4 sm:p-6 border-0 sm:border sm:border-neon-green/30 rounded-none sm:rounded-2xl shadow-2xl flex flex-col safe-top safe-bottom" onclick="event.stopPropagation()">
+        <form action="/search/" method="get" class="relative flex-shrink-0">
+            <div class="flex items-center gap-2 sm:gap-3.5 border-b border-white/10 pb-3">
                 <svg class="w-5 h-5 text-neon-green flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
-                <input id="search-input" type="text" name="q" placeholder="Search projects, ideas, competitions, events..."
-                    autocomplete="off"
+                <input id="search-input" type="search" name="q" placeholder="Search projects, ideas, events, memories..."
+                    autocomplete="off" enterkeyhint="search"
                     oninput="handleSearchInput(this.value)"
-                    class="w-full bg-transparent text-white placeholder-zinc-500 text-sm focus:outline-none font-sans">
-                <button type="button" onclick="closeSearchModal()" class="text-zinc-400 hover:text-white font-mono text-xs">ESC</button>
+                    class="w-full min-h-[44px] bg-transparent !border-0 text-white placeholder-zinc-500 text-base sm:text-sm focus:outline-none !shadow-none font-sans">
+                <button type="button" onclick="closeSearchModal()" aria-label="Close search" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-zinc-300 hover:text-white hover:bg-white/5 font-mono text-xs">✕</button>
             </div>
         </form>
 
-        <div id="search-suggestions-container" class="mt-4 space-y-2 max-h-80 overflow-y-auto hidden"></div>
+        <div id="search-suggestions-container" class="mt-3 space-y-2 flex-1 overflow-y-auto sm:max-h-80 hidden"></div>
 
-        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-zinc-500">
-            <span>Query across all club database modules</span>
-            <span>Press <kbd class="px-1.5 py-0.5 rounded bg-black/60 border border-white/20 text-zinc-300">Enter</kbd> to search</span>
+        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-zinc-500 flex-shrink-0">
+            <span>Projects, Ideas, Events &amp; Memories</span>
+            <span class="hidden sm:inline">Press <kbd class="px-1.5 py-0.5 rounded bg-black/60 border border-white/20 text-zinc-300">Enter</kbd> to search</span>
         </div>
     </div>
 </div>
 
-<script>
-// Dynamic Navbar Glass Effect on Scroll (transparent over hero, blurred solid past 40px)
-function updateNavbarScroll() {
-    const nav = document.getElementById('main-navbar');
-    if (!nav) return;
-    if (window.scrollY > 40) {
-        nav.classList.add('bg-[#060b09]/90', 'backdrop-blur-md', 'border-white/10', 'shadow-glass');
-        nav.classList.remove('border-transparent', 'bg-transparent');
-    } else {
-        nav.classList.remove('bg-[#060b09]/90', 'backdrop-blur-md', 'border-white/10', 'shadow-glass');
-        nav.classList.add('border-transparent', 'bg-transparent');
-    }
-}
-window.addEventListener('scroll', updateNavbarScroll);
-document.addEventListener('DOMContentLoaded', updateNavbarScroll);
-updateNavbarScroll();
-
-// Dropdown utilities
-function toggleIdeasDropdown(e) {
-    e.stopPropagation();
-    const menu = document.getElementById('ideas-dropdown-menu');
-    if (menu) menu.classList.toggle('hidden');
-}
-function toggleUserDropdown(e) {
-    e.stopPropagation();
-    const menu = document.getElementById('user-dropdown-menu');
-    if (menu) menu.classList.toggle('hidden');
-}
-window.addEventListener('click', () => {
-    const ideasMenu = document.getElementById('ideas-dropdown-menu');
-    const userMenu = document.getElementById('user-dropdown-menu');
-    if (ideasMenu) ideasMenu.classList.add('hidden');
-    if (userMenu) userMenu.classList.add('hidden');
-});
-
-// Search modal
-function openSearchModal() {
-    const m = document.getElementById('search-modal');
-    if (m) {
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-        setTimeout(() => document.getElementById('search-input')?.focus(), 50);
-    }
-}
-function closeSearchModal() {
-    const m = document.getElementById('search-modal');
-    if (m) {
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-    }
-}
-window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openSearchModal();
-    }
-    if (e.key === 'Escape') {
-        closeSearchModal();
-        closeLightbox();
-    }
-});
-
-function handleSearchInput(val) {
-    const container = document.getElementById('search-suggestions-container');
-    if (!container) return;
-    if (val.trim().length < 2) {
-        container.classList.add('hidden');
-        container.innerHTML = '';
-        return;
-    }
-    fetch(`/api/search-suggestions/?q=${encodeURIComponent(val)}`)
-        .then(r => r.json())
-        .then(data => {
-            const results = data.suggestions || [];
-            container.innerHTML = '';
-            if (!results.length) {
-                const empty = document.createElement('div');
-                empty.className = 'p-3 text-xs text-zinc-500 font-mono';
-                empty.textContent = 'No matching records found.';
-                container.appendChild(empty);
-                container.classList.remove('hidden');
-                return;
-            }
-            results.forEach(item => {
-                const a = document.createElement('a');
-                a.href = item.url;
-                a.className = 'flex items-center justify-between p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] hover:border-neon-green/40 border border-transparent transition-all group';
-
-                const div = document.createElement('div');
-                const titleDiv = document.createElement('div');
-                titleDiv.className = 'text-xs font-semibold text-white group-hover:text-neon-green';
-                titleDiv.textContent = item.title;
-
-                const catDiv = document.createElement('div');
-                catDiv.className = 'text-[10px] text-zinc-400 font-mono mt-0.5';
-                catDiv.textContent = item.category || '';
-
-                div.appendChild(titleDiv);
-                div.appendChild(catDiv);
-
-                const arrow = document.createElement('span');
-                arrow.className = 'text-xs text-zinc-500 group-hover:text-neon-green group-hover:translate-x-1 transition-transform';
-                arrow.textContent = '→';
-
-                a.appendChild(div);
-                a.appendChild(arrow);
-                container.appendChild(a);
-            });
-            container.classList.remove('hidden');
-        })
-        .catch(() => {});
-}
-
-// Lightbox
-function openLightbox(src) {
-    const lb = document.getElementById('lightbox');
-    const img = document.getElementById('lightbox-img');
-    if (lb && img) {
-        img.src = src;
-        lb.classList.remove('hidden');
-        lb.classList.add('flex');
-    }
-}
-function closeLightbox() {
-    const lb = document.getElementById('lightbox');
-    if (lb) {
-        lb.classList.add('hidden');
-        lb.classList.remove('flex');
-    }
-}
-
-// Interconnected Network Lines Background Pattern
-(function initMatrixNetworkBg() {
-    const canvas = document.getElementById('matrix-network-bg');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let width = 0;
-    let height = 0;
-    let nodes = [];
-    const maxDist = 180;
-
-    function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = window.innerWidth;
-        height = window.innerHeight;
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-        canvas.style.width = width + 'px';
-        canvas.style.height = height + 'px';
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const targetCount = Math.max(24, Math.min(55, Math.floor((width * height) / 28000)));
-        nodes = Array.from({ length: targetCount }, () => ({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            vx: (Math.random() - 0.5) * 0.35,
-            vy: (Math.random() - 0.5) * 0.35,
-            r: Math.random() * 1.2 + 1.1
-        }));
-    }
-
-    function drawFrame() {
-        ctx.clearRect(0, 0, width, height);
-
-        for (let i = 0; i < nodes.length; i++) {
-            const a = nodes[i];
-            if (!prefersReducedMotion) {
-                a.x += a.vx;
-                a.y += a.vy;
-                if (a.x < 0 || a.x > width) a.vx *= -1;
-                if (a.y < 0 || a.y > height) a.vy *= -1;
-            }
-
-            for (let j = i + 1; j < nodes.length; j++) {
-                const b = nodes[j];
-                const dx = a.x - b.x;
-                const dy = a.y - b.y;
-                const distSq = dx * dx + dy * dy;
-                if (distSq < maxDist * maxDist) {
-                    const dist = Math.sqrt(distSq);
-                    const alpha = (1 - dist / maxDist) * 0.22;
-                    ctx.beginPath();
-                    ctx.moveTo(a.x, a.y);
-                    ctx.lineTo(b.x, b.y);
-                    ctx.strokeStyle = `rgba(25, 245, 139, ${alpha.toFixed(3)})`;
-                    ctx.lineWidth = 0.9;
-                    ctx.stroke();
-                }
-            }
-
-            ctx.beginPath();
-            ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(25, 245, 139, 0.32)';
-            ctx.fill();
-        }
-
-        if (!prefersReducedMotion) {
-            requestAnimationFrame(drawFrame);
-        }
-    }
-
-    resize();
-    drawFrame();
-
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            resize();
-            if (prefersReducedMotion) drawFrame();
-        }, 150);
-    });
-})();
-</script>
+<script src="{% static 'js/app.js' %}" defer></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -8,6 +8,7 @@ from django.utils import timezone
 from .models import Application, InterviewSlot, InterviewTimeRequest
 from .forms import ApplicationForm
 from core.services import send_templated_email
+from core.utils import is_rate_limited
 from accounts.models import MemberProfile
 from .emails import (
     send_verification_email,
@@ -24,6 +25,14 @@ def apply(request):
         # Honeypot: discard silently
         if request.POST.get('website'):
             return redirect('applications:success')
+
+        # Rate limit check (max 5 submissions per 10 minutes per IP)
+        if is_rate_limited(request, scope='application_submit', limit=5, window_seconds=600):
+            form = ApplicationForm(request.POST)
+            return render(request, 'applications/apply.html', {
+                'form': form,
+                'error': 'Too many submissions from your network. Please wait a few minutes and try again.',
+            }, status=429)
 
         form = ApplicationForm(request.POST)
         if form.is_valid():

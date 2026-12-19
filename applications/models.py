@@ -9,6 +9,7 @@ class Application(models.Model):
         ('2', '2nd Year'),
         ('3', '3rd Year'),
         ('4', '4th Year'),
+        ('other', 'Other'),
     ]
     BRANCH_CHOICES = [
         ('cse', 'CSE'),
@@ -23,11 +24,11 @@ class Application(models.Model):
     ]
     STATUS_CHOICES = [
         ('new', 'New'),
-        ('reviewed', 'Reviewed'),
+        ('reviewed', 'Under Review'),
         ('shortlisted', 'Shortlisted'),
         ('waitlisted', 'Waitlisted'),
         ('accepted', 'Accepted'),
-        ('rejected', 'Rejected'),
+        ('rejected', 'Declined'),
     ]
     DECISION_STATE_CHOICES = [
         ('none', 'None'),
@@ -42,7 +43,7 @@ class Application(models.Model):
 
     name = models.CharField(max_length=200)
     email = models.EmailField(blank=True, default='')
-    year = models.CharField(max_length=1, choices=YEAR_CHOICES)
+    year = models.CharField(max_length=10, choices=YEAR_CHOICES)
     branch = models.CharField(max_length=20, choices=BRANCH_CHOICES)
     branch_other = models.CharField(max_length=100, blank=True)
     why_join = models.TextField()

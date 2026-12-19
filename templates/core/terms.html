@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Terms of Use | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="max-w-[920px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <div class="text-center mb-12">
+        <div class="font-mono text-xs tracking-[0.28em] text-neon-green uppercase mb-2">// COMMUNITY GUIDELINES</div>
+        <h1 class="font-display text-4xl sm:text-5xl font-black text-white">
+            Terms of <span class="neon-gradient-text">Use</span>
+        </h1>
+        <p class="text-sm text-matrix-muted max-w-2xl mx-auto mt-3 leading-relaxed">
+            Rules and expectations for using the Omnimatrix website, submitting applications, and pitching ideas.
+        </p>
+        <p class="text-[11px] font-mono text-matrix-subtle mt-3">Last updated: {% now "F Y" %}</p>
+    </div>
+
+    <div class="glass-panel p-8 sm:p-12 space-y-10 text-sm text-zinc-300 leading-relaxed">
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">01.</span> Acceptance of Terms
+            </h2>
+            <p>
+                By accessing the Omnimatrix student tech club website or submitting information through our Join or Idea forms, you agree to these Terms of Use and our <a href="/privacy/" class="text-neon-green underline hover:text-neon-hover">Privacy Policy</a>.
+            </p>
+        </section>
+
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">02.</span> Membership Applications
+            </h2>
+            <ul class="list-disc list-inside space-y-2 text-zinc-300">
+                <li>Please submit truthful, accurate information in your application.</li>
+                <li>Only one active application per email address is permitted.</li>
+                <li>Submitting an application does not guarantee acceptance; our team reviews all applications on a rolling basis according to club capacity and goals.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">03.</span> Idea Submissions
+            </h2>
+            <p>
+                When you pitch an idea through the Submit an Idea form, you give Omnimatrix permission to review, discuss, and—if accepted—develop or display the concept on the club's public Ideas Roadmap. Please do not submit confidential, proprietary, or plagiarized material that you do not have permission to share.
+            </p>
+        </section>
+
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">04.</span> Acceptable Use & Accounts
+            </h2>
+            <ul class="list-disc list-inside space-y-2 text-zinc-300">
+                <li>Team portal accounts are <strong class="text-white">invite-only</strong> and issued solely by Omnimatrix administrators. Keep your credentials private and do not share them.</li>
+                <li>Do not attempt to spam forms, bypass rate limits, scrape private data, or disrupt the website or its underlying services.</li>
+                <li>We reserve the right to restrict access or remove submissions that violate these guidelines or applicable campus policies.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">05.</span> Updates & Contact
+            </h2>
+            <p>
+                Omnimatrix may update these terms as the club grows. For questions regarding these terms, please contact us at:
+            </p>
+            <p class="mt-2 font-mono text-sm text-neon-green">
+                <a href="mailto:{{ contact_email }}" class="hover:underline">{{ contact_email }}</a>
+            </p>
+        </section>
+
+        <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+            <a href="/privacy/" class="text-neon-green hover:underline">View Privacy Policy →</a>
+            <a href="/" class="text-zinc-400 hover:text-white">Return Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

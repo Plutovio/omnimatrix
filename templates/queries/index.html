@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+{% block title %}Queries &amp; FAQ | OMNIMATRIX{% endblock %}
+{% block extra_head %}
+<meta name="description" content="Ask Omnimatrix anything about joining, projects, events, collaborations, or technical help. Browse searchable FAQs and public answered queries.">
+<meta property="og:title" content="Queries & FAQ | Omnimatrix">
+<meta property="og:description" content="Ask us anything about the club, joining, projects or events.">
+<meta property="og:type" content="website">
+{% endblock %}
+{% block content %}
+<div class="max-w-[960px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14">
+
+    <!-- 1. Header & Intro -->
+    <div class="text-center">
+        <div class="font-mono text-xs tracking-[0.28em] text-neon-green uppercase mb-2">// HELP &amp; CONTACT</div>
+        <h1 class="font-display text-3xl sm:text-5xl font-black text-white">
+            ASK A <span class="neon-gradient-text">QUERY.</span>
+        </h1>
+        <p class="text-sm sm:text-base text-matrix-muted max-w-xl mx-auto mt-3 leading-relaxed">
+            Ask us anything about the club, joining, projects or events. Check our FAQ below or send us a question directly.
+        </p>
+    </div>
+
+    <!-- 2. Ask a Query Form -->
+    <section class="glass-panel p-5 sm:p-10">
+        <h2 class="font-display text-xl sm:text-2xl font-bold text-white mb-6">Send a Question</h2>
+
+        {% if error %}
+        <div class="p-4 mb-6 rounded-xl bg-red-950/40 border border-red-500/40 text-red-200 text-xs font-mono">
+            ⚠️ {{ error }}
+        </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="p-4 mb-6 rounded-xl bg-red-950/40 border border-red-500/40 text-red-200 text-xs font-mono space-y-1">
+            {% for err in form.non_field_errors %}<p>⚠️ {{ err }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate class="space-y-5">
+            {% csrf_token %}
+
+            <!-- Honeypot -->
+            <div style="display:none" aria-hidden="true">
+                <input type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <!-- Name & Email -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label for="id_q_name" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Full Name *</label>
+                    <input type="text" id="id_q_name" name="name" value="{{ form.name.value|default:'' }}" autocomplete="name" required
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none"
+                        placeholder="Your full name">
+                    {% for err in form.name.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label for="id_q_email" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Email Address *</label>
+                    <input type="email" id="id_q_email" name="email" value="{{ form.email.value|default:'' }}" autocomplete="email" inputmode="email" required
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none"
+                        placeholder="you@college.edu">
+                    {% for err in form.email.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <!-- Category & Subject -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label for="id_q_category" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Category *</label>
+                    <select id="id_q_category" name="category" required
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#08100d] border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none">
+                        <option value="">Select a category</option>
+                        {% for val, label in category_choices %}
+                        <option value="{{ val }}" {% if form.category.value == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for err in form.category.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label for="id_q_subject" class="block text-xs font-mono tracking-wider text-neon-green uppercase mb-2">Subject *</label>
+                    <input type="text" id="id_q_subject" name="subject" value="{{ form.subject.value|default:'' }}" maxlength="200" required
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none"
+                        placeholder="Brief summary of your question">
+                    {% for err in form.subject.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <!-- Optional Academic Year & Branch -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label for="id_q_year" class="block text-xs font-mono tracking-wider text-zinc-300 uppercase mb-2">Academic Year (Optional)</label>
+                    <select id="id_q_year" name="year"
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#08100d] border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none">
+                        {% for val, label in year_choices %}
+                        <option value="{{ val }}" {% if form.year.value == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for err in form.year.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label for="id_q_branch" class="block text-xs font-mono tracking-wider text-zinc-300 uppercase mb-2">Branch (Optional)</label>
+                    <select id="id_q_branch" name="branch"
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#08100d] border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none">
+                        {% for val, label in branch_choices %}
+                        <option value="{{ val }}" {% if form.branch.value == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% for err in form.branch.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <!-- Message with live character counter -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label for="id_q_message" class="block text-xs font-mono tracking-wider text-neon-green uppercase">Message *</label>
+                    <span id="query-char-counter" class="text-[11px] font-mono text-matrix-muted">0 / {{ max_message_length }}</span>
+                </div>
+                <textarea id="id_q_message" name="message" rows="5" maxlength="{{ max_message_length }}" required
+                    oninput="updateQueryCharCount(this)"
+                    class="w-full px-4 py-3 rounded-xl bg-black/50 border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none resize-y"
+                    placeholder="Share the details of your question...">{{ form.message.value|default:'' }}</textarea>
+                {% for err in form.message.errors %}<p class="text-red-400 text-xs font-mono mt-1.5">{{ err }}</p>{% endfor %}
+            </div>
+
+            <!-- Make Public Opt-in (default OFF) -->
+            <div class="p-4 rounded-xl bg-emerald-950/15 border border-neon-green/20">
+                <label class="flex items-start gap-3 min-h-[44px] cursor-pointer text-xs font-mono text-zinc-300">
+                    <input type="checkbox" name="is_public_requested" {% if form.is_public_requested.value %}checked{% endif %} class="mt-0.5 w-4 h-4 rounded accent-emerald-400">
+                    <span>
+                        Make this query public once answered (optional — only your <strong>first name</strong> and category will appear; your email is never shown).
+                    </span>
+                </label>
+            </div>
+
+            <button type="submit" class="pill-btn-glow w-full min-h-[48px] justify-center !py-3.5 !text-sm">
+                <span>Submit Query</span>
+                <span>→</span>
+            </button>
+        </form>
+    </section>
+
+    <!-- 3. Searchable, Category-Filtered FAQ Accordions -->
+    <section id="faq" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+                <div class="font-mono text-xs tracking-widest text-neon-green uppercase mb-1">// FREQUENTLY ASKED</div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">FAQ</h2>
+            </div>
+        </div>
+
+        <form method="get" action="/queries/#faq" class="glass-panel p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+            <input type="search" name="faq_q" value="{{ faq_q }}" placeholder="Search FAQs..."
+                aria-label="Search FAQs"
+                class="flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-black/50 border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none">
+            <select name="faq_category" aria-label="Filter FAQ by category"
+                class="min-h-[44px] px-4 py-2 rounded-xl bg-[#08100d] border border-white/15 text-white text-base sm:text-sm focus:border-neon-green focus:outline-none">
+                <option value="">All Categories</option>
+                {% for val, label in category_choices %}
+                <option value="{{ val }}" {% if faq_category == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <div class="flex gap-2">
+                <button type="submit" class="pill-btn-glow flex-1 sm:flex-none min-h-[44px] !py-2 !px-5 !text-xs">Filter</button>
+                {% if faq_q or faq_category %}
+                <a href="/queries/#faq" class="pill-btn-subtle flex-1 sm:flex-none min-h-[44px] !py-2 !px-4 !text-xs">Clear</a>
+                {% endif %}
+            </div>
+        </form>
+
+        <div class="space-y-3">
+            {% for faq in faqs %}
+            <details class="glass-panel group overflow-hidden">
+                <summary class="flex items-center justify-between gap-4 p-5 min-h-[56px] cursor-pointer list-none select-none">
+                    <div class="min-w-0">
+                        <span class="inline-block text-[10px] font-mono uppercase tracking-wider text-neon-green mb-1">{{ faq.get_category_display }}</span>
+                        <h3 class="font-display text-sm sm:text-base font-bold text-white group-open:text-neon-green transition-colors">{{ faq.question }}</h3>
+                    </div>
+                    <span class="text-neon-green text-sm font-mono flex-shrink-0 transition-transform group-open:rotate-180">▼</span>
+                </summary>
+                <div class="px-5 pb-5 pt-1 text-sm text-zinc-300 leading-relaxed border-t border-white/10">
+                    {{ faq.answer|linebreaksbr }}
+                </div>
+            </details>
+            {% empty %}
+            <div class="glass-panel p-10 text-center text-matrix-muted font-mono text-xs">
+                No FAQs match your search. Feel free to submit your question above!
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- 4. Public Answered Queries Feed (First name & category ONLY — never email) -->
+    <section id="answered" class="space-y-6">
+        <div>
+            <div class="font-mono text-xs tracking-widest text-neon-green uppercase mb-1">// COMMUNITY Q&amp;A</div>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Answered Queries</h2>
+            <p class="text-xs text-matrix-muted mt-1">Publicly shared questions and answers from our team. Only first names and categories are displayed.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {% for q in answered_queries %}
+            <article class="glass-panel p-6 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-950/50 border border-neon-green/30 text-neon-green uppercase">{{ q.get_category_display }}</span>
+                    <span class="text-zinc-400">Asked by {{ q.first_name }}</span>
+                </div>
+                <h3 class="font-display text-base font-bold text-white">{{ q.public_question|default:q.subject }}</h3>
+                <div class="p-3.5 rounded-xl bg-emerald-950/25 border border-neon-green/25 text-xs text-zinc-200 leading-relaxed">
+                    <span class="block text-[10px] font-mono text-neon-green uppercase mb-1">Answer</span>
+                    {{ q.public_answer|linebreaksbr }}
+                </div>
+            </article>
+            {% empty %}
+            <div class="col-span-full glass-panel p-10 text-center text-matrix-muted font-mono text-xs">
+                No publicly shared answered queries yet. Check the FAQ above or ask a new question!
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<script>
+function updateQueryCharCount(el) {
+    const counter = document.getElementById('query-char-counter');
+    if (!counter || !el) return;
+    const max = parseInt(el.getAttribute('maxlength') || '{{ max_message_length }}', 10);
+    const len = el.value.length;
+    counter.textContent = `${len} / ${max}`;
+    counter.classList.toggle('text-amber-400', len >= max * 0.9);
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const msg = document.getElementById('id_q_message');
+    if (msg) updateQueryCharCount(msg);
+});
+</script>
+{% endblock %}

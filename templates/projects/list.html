@@ -16,17 +16,23 @@
         </p>
     </div>
 
-    <!-- Filters Bar in Cyber Glass Styling -->
-    <div class="glass-panel p-5 mb-10">
-        <form method="get" class="flex flex-wrap gap-4 items-end">
-            <div class="flex-1 min-w-[220px]">
-                <label class="block text-[10px] font-mono tracking-wider text-neon-green uppercase mb-1.5 font-semibold">Search Matrix Archive</label>
-                <input type="text" name="q" value="{{ search }}" placeholder="Filter by project name, keywords..."
-                    class="cyber-input w-full text-xs">
+    <!-- Filters Bar (Collapsible on Mobile) -->
+    <div class="glass-panel p-4 sm:p-5 mb-10">
+        <button type="button" aria-expanded="false" aria-controls="projects-filters-form"
+            onclick="const f=document.getElementById('projects-filters-form'); const h=f.classList.toggle('hidden'); this.setAttribute('aria-expanded', String(!h));"
+            class="md:hidden w-full min-h-[44px] flex items-center justify-between px-2 text-xs font-mono text-neon-green uppercase tracking-wider font-semibold">
+            <span>Filters {% if search or selected_category or status %}(Active){% endif %}</span>
+            <span>▼</span>
+        </button>
+        <form id="projects-filters-form" method="get" class="hidden md:flex flex-col md:flex-row flex-wrap gap-4 items-stretch md:items-end mt-3 md:mt-0">
+            <div class="flex-1 min-w-0 md:min-w-[220px]">
+                <label for="id_proj_q" class="block text-[10px] font-mono tracking-wider text-neon-green uppercase mb-1.5 font-semibold">Search Matrix Archive</label>
+                <input id="id_proj_q" type="search" name="q" value="{{ search }}" placeholder="Filter by project name, keywords..."
+                    class="cyber-input w-full min-h-[44px] text-base md:text-xs">
             </div>
             <div>
-                <label class="block text-[10px] font-mono tracking-wider text-neon-green uppercase mb-1.5 font-semibold">Realm Category</label>
-                <select name="category" class="cyber-input text-xs">
+                <label for="id_proj_cat" class="block text-[10px] font-mono tracking-wider text-neon-green uppercase mb-1.5 font-semibold">Realm Category</label>
+                <select id="id_proj_cat" name="category" class="cyber-input w-full md:w-auto min-h-[44px] text-base md:text-xs">
                     <option value="">All Categories</option>
                     {% for cat in categories %}
                     <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
@@ -34,18 +40,20 @@
                 </select>
             </div>
             <div>
-                <label class="block text-[10px] font-mono tracking-wider text-neon-green uppercase mb-1.5 font-semibold">Build Status</label>
-                <select name="status" class="cyber-input text-xs">
+                <label for="id_proj_status" class="block text-[10px] font-mono tracking-wider text-neon-green uppercase mb-1.5 font-semibold">Build Status</label>
+                <select id="id_proj_status" name="status" class="cyber-input w-full md:w-auto min-h-[44px] text-base md:text-xs">
                     <option value="">All Statuses</option>
                     {% for val, label in status_choices %}
                     <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <button type="submit" class="pill-btn-glow !py-2.5 !px-6 text-xs">Filter</button>
-            {% if search or selected_category or status %}
-            <a href="/projects/" class="pill-btn-subtle !py-2.5 !px-5 text-xs">Clear</a>
-            {% endif %}
+            <div class="flex gap-2">
+                <button type="submit" class="pill-btn-glow flex-1 md:flex-none min-h-[44px] !py-2.5 !px-6 text-xs">Apply</button>
+                {% if search or selected_category or status %}
+                <a href="/projects/" class="pill-btn-subtle flex-1 md:flex-none min-h-[44px] !py-2.5 !px-5 text-xs">Clear</a>
+                {% endif %}
+            </div>
         </form>
     </div>
 
@@ -95,10 +103,16 @@
             </div>
         </a>
         {% empty %}
-        <div class="col-span-full glass-panel p-16 text-center text-matrix-muted font-mono text-sm">
-            No projects matched the search parameters.
+        <div class="col-span-full glass-panel p-16 text-center space-y-3">
+            <div class="text-5xl">📦</div>
+            <h3 class="font-display text-xl font-bold text-white">No projects found</h3>
+            <p class="text-matrix-muted font-mono text-xs">No projects matched your current filters. Try clearing them or check back soon.</p>
+            {% if search or selected_category or status %}
+            <a href="/projects/" class="pill-btn-subtle !text-xs !py-2 !px-5 mt-2">Clear Filters</a>
+            {% endif %}
         </div>
         {% endfor %}
     </div>
+    {% include 'includes/pagination.html' %}
 </div>
 {% endblock %}

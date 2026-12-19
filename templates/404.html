@@ -1,12 +1,18 @@
 {% extends 'base.html' %}
-{% block title %}404 - Page Not Found | Omnimatrix{% endblock %}
+{% block title %}404 — Page Not Found | OMNIMATRIX{% endblock %}
 {% block content %}
-<div class="min-h-[75vh] flex items-center justify-center px-4">
-    <div class="text-center max-w-lg glass-card p-10 md:p-14 rounded-3xl border border-neon-green/30">
-        <div class="font-mono text-8xl font-black mb-4 tracking-tighter" style="background:linear-gradient(135deg,#00ff88,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">404</div>
-        <h1 class="text-3xl font-bold mb-4 text-white">Dimension Not Found</h1>
-        <p class="text-dark-text mb-8 text-sm leading-relaxed">The page or matrix coordinate you're attempting to reach doesn't exist or has migrated to another sector.</p>
-        <a href="/" class="btn-neon px-8 py-3 text-sm inline-block">Return to Matrix Base →</a>
+<div class="min-h-[75vh] flex items-center justify-center px-4 py-16">
+    <div class="text-center max-w-lg w-full glass-panel p-10 md:p-14 border border-neon-green/30">
+        <div class="font-mono text-xs tracking-[0.25em] text-neon-green uppercase mb-4">// ERROR_CODE: 404</div>
+        <div class="font-mono text-7xl sm:text-8xl font-black mb-4 tracking-tighter neon-gradient-text">404</div>
+        <h1 class="font-display text-2xl sm:text-3xl font-bold mb-3 text-white">Coordinate Not Found</h1>
+        <p class="text-matrix-muted mb-8 text-sm leading-relaxed">
+            The page you're looking for doesn't exist, was moved, or the link may be broken.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <a href="/" class="pill-btn-glow !px-7 !py-3 !text-sm">Return Home →</a>
+            <a href="/projects/" class="pill-btn-subtle !px-7 !py-3 !text-sm">Explore Projects</a>
+        </div>
     </div>
 </div>
 {% endblock %}

@@ -1,277 +1,294 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard | Omnimatrix{% endblock %}
+{% block title %}Dashboard | OMNIMATRIX{% endblock %}
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pb-8 border-b border-dark-border">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 pb-8 border-b border-white/10">
         <div>
-            <div class="section-label mb-2">// MEMBER DASHBOARD</div>
-            <h1 class="text-4xl font-black text-white">Welcome, <span class="neon-text-green">{{ request.user.first_name|default:request.user.username }}</span></h1>
+            <div class="font-mono text-xs tracking-widest text-neon-green uppercase mb-2">// {{ role_label|upper }} DASHBOARD</div>
+            <h1 class="font-display text-3xl sm:text-4xl font-black text-white">
+                Welcome, <span class="neon-gradient-text">{{ request.user.first_name|default:request.user.username }}</span>
+            </h1>
             <div class="flex flex-wrap items-center gap-3 mt-3">
-                <span class="text-xs px-3 py-1 rounded-full font-mono bg-emerald-950/40 text-emerald-400 border border-emerald-500/30">
-                    Role: {{ profile.get_role_display|default:"Team Member" }}
+                <span class="text-xs px-3 py-1 rounded-full font-mono bg-emerald-950/50 text-neon-green border border-neon-green/40 font-semibold">
+                    Role: {{ role_label }}
                 </span>
-                {% if profile.division %}
-                <span class="text-xs px-3 py-1 rounded-full font-mono border border-dark-border text-cyan-400 bg-cyan-950/20">
-                    Division: {{ profile.get_division_name }}
+                {% if my_division %}
+                <span class="text-xs px-3 py-1 rounded-full font-mono border border-white/15 text-zinc-200 bg-white/[0.04]">
+                    Division: {{ my_division.name }}
+                </span>
+                {% endif %}
+                {% if not can_access_admin %}
+                <span class="text-xs px-3 py-1 rounded-full font-mono border border-white/10 text-zinc-400">
+                    Read-Only Access
                 </span>
                 {% endif %}
             </div>
         </div>
 
         <div class="flex items-center gap-3 flex-wrap">
-            <a href="/admin-portal/" class="pill-btn-glow !text-xs !py-2 !px-4">⚡ In-Website Admin Hub</a>
-            <a href="/profile/edit/" class="btn-outline text-xs px-4 py-2">Edit Profile</a>
-            <a href="/change-password/" class="btn-outline text-xs px-4 py-2">Change Password</a>
+            {% if can_access_admin %}
+            <a href="/admin-portal/" class="pill-btn-glow !text-xs !py-2 !px-4">⚡ Admin Portal</a>
+            {% endif %}
+            <a href="/profile/edit/" class="pill-btn-subtle !text-xs !py-2 !px-4">Edit Profile</a>
+            <a href="/change-password/" class="pill-btn-subtle !text-xs !py-2 !px-4">Change Password</a>
             <form method="post" action="/logout/" class="inline">
                 {% csrf_token %}
-                <button type="submit" class="px-4 py-2 rounded-lg text-xs text-red-400 border border-red-500/30 hover:bg-red-500/10 transition-colors">Logout</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-mono text-red-400 border border-red-500/30 hover:bg-red-500/10 transition-colors">Logout</button>
             </form>
         </div>
     </div>
 
     <!-- Quick Stats Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        <div class="glass-card rounded-xl p-4 border border-dark-border/60">
-            <div class="text-[10px] font-mono text-dark-text uppercase">// Projects</div>
+        <div class="glass-panel p-5">
+            <div class="text-[10px] font-mono text-matrix-muted uppercase">// {% if is_admin %}All Projects{% else %}My Projects{% endif %}</div>
             <div class="text-2xl font-black text-white mt-1">{{ project_count }}</div>
         </div>
-        <div class="glass-card rounded-xl p-4 border border-dark-border/60">
-            <div class="text-[10px] font-mono text-dark-text uppercase">// Active Ideas</div>
-            <div class="text-2xl font-black neon-text-green mt-1">{{ idea_count }}</div>
+        <div class="glass-panel p-5">
+            <div class="text-[10px] font-mono text-matrix-muted uppercase">// Active Ideas</div>
+            <div class="text-2xl font-black text-neon-green mt-1">{{ idea_count }}</div>
         </div>
-        <div class="glass-card rounded-xl p-4 border border-dark-border/60">
-            <div class="text-[10px] font-mono text-dark-text uppercase">// Total Events</div>
-            <div class="text-2xl font-black text-cyan-400 mt-1">{{ event_count }}</div>
+        <div class="glass-panel p-5">
+            <div class="text-[10px] font-mono text-matrix-muted uppercase">// Upcoming Events</div>
+            <div class="text-2xl font-black text-white mt-1">{{ upcoming_events|length }}</div>
         </div>
-        <div class="glass-card rounded-xl p-4 border border-dark-border/60">
-            <div class="text-[10px] font-mono text-dark-text uppercase">// Pending Apps</div>
+        <div class="glass-panel p-5">
+            {% if is_admin or is_lead %}
+            <div class="text-[10px] font-mono text-matrix-muted uppercase">// New Applications</div>
             <div class="text-2xl font-black text-amber-400 mt-1">{{ application_count }}</div>
+            {% else %}
+            <div class="text-[10px] font-mono text-matrix-muted uppercase">// Announcements</div>
+            <div class="text-2xl font-black text-neon-green mt-1">{{ announcements|length }}</div>
+            {% endif %}
         </div>
     </div>
 
-    <!-- Prominent In-Website Admin Banner -->
-    {% if request.user.is_staff or request.user.is_superuser or profile.role == 'super_admin' or profile.role == 'core_team_lead' or profile.role == 'division_member' or profile.role == 'application_reviewer' %}
-    <div class="mb-10">
-        <a href="/admin-portal/" class="group relative block overflow-hidden rounded border-2 border-cyan-400/40 bg-gradient-to-r from-[#1c1c24] via-[#16161f] to-[#121217] p-7 transition-all duration-300 hover:border-cyan-400 hover:shadow-[0_0_35px_rgba(77,237,244,0.3)]">
-            <div class="absolute -right-12 -top-12 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-cyan-500/20 transition-all"></div>
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-                <div class="space-y-2 max-w-2xl">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded text-[11px] font-minecraft font-semibold bg-[#22222c] text-cyan-300 border-2 border-cyan-400/50">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span>[OP] GUILD COMMAND CENTER ACTIVE</span>
-                    </div>
-                    <h2 class="text-2xl font-cinzel font-bold text-white group-hover:text-cyan-300 transition-colors">
-                        Omnimatrix Admin Control Center
+    <!-- Main 2-column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+        <!-- Left 2 Columns: My Division, My Projects, Upcoming Events -->
+        <div class="lg:col-span-2 space-y-8">
+            <!-- My Division -->
+            <section class="glass-panel p-6 sm:p-7">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                        <span class="text-neon-green">⬢</span> My Division
                     </h2>
-                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-minecraft">
-                        Manage all projects, ideas roadmap, tournament squads, events, candidate applications, interview slots, and server stats right inside the website with immediate live updates.
-                    </p>
+                    <a href="/community/" class="text-xs font-mono text-neon-green hover:underline">All Divisions →</a>
                 </div>
-                <div class="flex items-center gap-3 shrink-0">
-                    <span class="pill-btn-glow group-hover:scale-105 transition-transform">
-                        <span>Launch Admin Portal</span>
-                        <span>→</span>
-                    </span>
+                {% if my_division %}
+                <div class="p-4 rounded-xl bg-black/40 border border-neon-green/25 mb-4">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="text-2xl">{{ my_division.icon|default:"⚡" }}</span>
+                        <h3 class="font-display text-lg font-bold text-white">{{ my_division.name }}</h3>
+                    </div>
+                    <p class="text-xs text-matrix-muted leading-relaxed">{{ my_division.description|default:"Part of the Omnimatrix engineering community." }}</p>
+                    {% if division_leads %}
+                    <div class="mt-3 pt-3 border-t border-white/10 text-xs font-mono text-zinc-300">
+                        <span class="text-neon-green uppercase text-[10px] mr-2">Lead:</span>
+                        {% for lead in division_leads %}{{ lead.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% if division_members %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {% for m in division_members|slice:":6" %}
+                    <div class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/10">
+                        <div class="w-8 h-8 rounded-full bg-emerald-950 border border-neon-green/40 text-neon-green flex items-center justify-center font-mono text-xs font-bold">
+                            {{ m.name|slice:":1" }}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-white truncate">{{ m.name }}</div>
+                            <div class="text-[10px] font-mono text-matrix-muted truncate">{{ m.role_title|default:m.get_role_display }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% else %}
+                <p class="text-xs font-mono text-matrix-muted py-4">
+                    No division assigned yet. Contact a club administrator to be assigned to a division.
+                </p>
+                {% endif %}
+            </section>
+
+            <!-- My Projects -->
+            <section class="glass-panel p-6 sm:p-7">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                        <span class="text-neon-green">🚀</span> {% if is_admin %}Recent Projects{% else %}My Division Projects{% endif %}
+                    </h2>
+                    <a href="/projects/" class="text-xs font-mono text-neon-green hover:underline">Explore All →</a>
+                </div>
+                {% if my_projects %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% for proj in my_projects %}
+                    <a href="/projects/{{ proj.slug }}/" class="p-4 rounded-xl bg-black/40 border border-white/10 hover:border-neon-green/50 transition-all block group">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-[10px] font-mono text-neon-green uppercase">{{ proj.get_status_display }}</span>
+                            {% if proj.category %}<span class="text-[10px] font-mono text-zinc-400">{{ proj.category.name }}</span>{% endif %}
+                        </div>
+                        <div class="font-display font-bold text-white text-sm group-hover:text-neon-green transition-colors">{{ proj.name }}</div>
+                        <p class="text-xs text-matrix-muted mt-1 line-clamp-2">{{ proj.short_description }}</p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs font-mono text-matrix-muted py-4">No projects assigned to your division yet.</p>
+                {% endif %}
+            </section>
+
+            <!-- Upcoming Events -->
+            <section class="glass-panel p-6 sm:p-7">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                        <span class="text-neon-green">📅</span> Upcoming Events
+                    </h2>
+                    <a href="/events/" class="text-xs font-mono text-neon-green hover:underline">View Calendar →</a>
+                </div>
+                {% if upcoming_events %}
+                <div class="space-y-3">
+                    {% for event in upcoming_events %}
+                    <a href="/events/{{ event.slug }}/" class="flex items-center gap-4 p-3.5 rounded-xl bg-black/40 border border-white/10 hover:border-neon-green/50 transition-all group">
+                        <div class="w-14 text-center flex-shrink-0 py-2 rounded-lg bg-emerald-950/40 border border-neon-green/30 font-mono">
+                            <div class="text-lg font-bold text-white leading-none">{{ event.date|date:"d" }}</div>
+                            <div class="text-[9px] text-neon-green uppercase mt-0.5">{{ event.date|date:"M" }}</div>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-bold text-white group-hover:text-neon-green transition-colors truncate">{{ event.name }}</div>
+                            <div class="text-[11px] font-mono text-matrix-muted truncate">{{ event.location }}</div>
+                        </div>
+                        <span class="text-xs text-neon-green font-mono">→</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs font-mono text-matrix-muted py-4">No upcoming events scheduled right now.</p>
+                {% endif %}
+            </section>
+        </div>
+
+        <!-- Right Column: Announcements, Profile, Role Actions -->
+        <div class="space-y-8">
+            <!-- Queries Section (Role-Scoped) -->
+            <section class="glass-panel p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display text-lg font-bold text-white flex items-center gap-2">
+                        <span>✉️ Queries</span>
+                        {% if unanswered_queries_count %}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 border border-amber-400/40 text-amber-300">{{ unanswered_queries_count }}</span>
+                        {% endif %}
+                    </h2>
+                    {% if is_admin or is_lead %}
+                    <a href="/admin-portal/?tab=queries" class="text-[11px] font-mono text-neon-green hover:underline">Manage →</a>
+                    {% endif %}
+                </div>
+                {% if dashboard_queries %}
+                <div class="space-y-2.5">
+                    {% for q in dashboard_queries %}
+                    <div class="p-3.5 rounded-xl bg-black/40 border border-white/10">
+                        <div class="flex items-center justify-between gap-2 text-[10px] font-mono mb-1">
+                            <span class="text-neon-green">{{ q.reference_id }} · {{ q.get_category_display }}</span>
+                            <span class="text-zinc-400">{{ q.get_status_display }}</span>
+                        </div>
+                        <div class="text-xs font-bold text-white">{{ q.subject }}</div>
+                        <p class="text-[11px] text-matrix-muted mt-1 line-clamp-2">{{ q.message }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs font-mono text-matrix-muted py-3">
+                    {% if is_admin or is_lead %}No unanswered queries right now.{% else %}No queries currently assigned to you.{% endif %}
+                </p>
+                {% endif %}
+            </section>
+
+            <!-- Announcements Feed -->
+            <section class="glass-panel p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display text-lg font-bold text-white">📢 Announcements</h2>
+                    <a href="/community/#updates" class="text-[11px] font-mono text-neon-green hover:underline">All →</a>
+                </div>
+                {% if announcements %}
+                <div class="space-y-3">
+                    {% for item in announcements %}
+                    <a href="/community/updates/{{ item.slug }}/" class="block p-3.5 rounded-xl bg-black/40 border border-white/10 hover:border-neon-green/40 transition-all">
+                        <div class="flex items-center justify-between gap-2 text-[10px] font-mono mb-1">
+                            <span class="text-neon-green uppercase">{{ item.get_update_type_display }}</span>
+                            <span class="text-zinc-500">{{ item.date|date:"M d" }}</span>
+                        </div>
+                        <div class="text-xs font-bold text-white">{{ item.title }}</div>
+                        <p class="text-[11px] text-matrix-muted mt-1 line-clamp-2">{{ item.content }}</p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-xs font-mono text-matrix-muted py-4">No announcements posted yet.</p>
+                {% endif %}
+            </section>
+
+            <!-- Profile Card -->
+            <section class="glass-panel p-6">
+                <h3 class="font-mono text-xs text-neon-green uppercase tracking-wider mb-4">// My Profile</h3>
+                <div class="flex items-center gap-4 mb-4">
+                    {% if profile.photo %}
+                    <img src="{{ profile.photo.url }}" alt="{{ request.user.username }}" class="w-14 h-14 rounded-full object-cover ring-2 ring-neon-green/40">
+                    {% else %}
+                    <div class="w-14 h-14 rounded-full flex items-center justify-center text-xl font-black bg-neon-green text-[#060b09]">
+                        {{ request.user.username|slice:":1"|upper }}
+                    </div>
+                    {% endif %}
+                    <div class="min-w-0">
+                        <div class="font-bold text-white text-sm truncate">{{ request.user.get_full_name|default:request.user.username }}</div>
+                        <div class="text-xs text-matrix-muted truncate">{{ request.user.email|default:"No email set" }}</div>
+                    </div>
+                </div>
+                {% if profile.bio %}
+                <p class="text-xs text-zinc-300 leading-relaxed mb-4">{{ profile.bio }}</p>
+                {% endif %}
+                <div class="flex gap-4 pt-3 border-t border-white/10 text-xs font-mono">
+                    <a href="/profile/edit/" class="text-neon-green hover:underline">Edit Profile</a>
+                    {% if profile.github_url %}<a href="{{ profile.github_url }}" target="_blank" class="text-zinc-300 hover:text-white">GitHub</a>{% endif %}
+                    {% if profile.linkedin_url %}<a href="{{ profile.linkedin_url }}" target="_blank" class="text-zinc-300 hover:text-white">LinkedIn</a>{% endif %}
+                </div>
+            </section>
+
+            <!-- Role-Based Portal Shortcuts -->
+            {% if can_access_admin %}
+            <section class="glass-panel p-6 border border-neon-green/30">
+                <h3 class="font-mono text-xs text-neon-green uppercase tracking-wider mb-3">// Management Shortcuts</h3>
+                <div class="space-y-2 text-xs font-mono">
+                    <a href="/admin-portal/?tab=projects" class="block px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 hover:border-neon-green/50 text-zinc-200 hover:text-neon-green transition-colors">🚀 Manage Projects →</a>
+                    <a href="/admin-portal/?tab=events" class="block px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 hover:border-neon-green/50 text-zinc-200 hover:text-neon-green transition-colors">📅 Manage Events →</a>
+                    {% if is_admin or is_lead %}
+                    <a href="/admin-portal/?tab=applications" class="block px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 hover:border-neon-green/50 text-zinc-200 hover:text-neon-green transition-colors">📋 Applications →</a>
+                    {% endif %}
+                    {% if is_admin %}
+                    <a href="/admin-portal/?tab=team" class="block px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 hover:border-neon-green/50 text-zinc-200 hover:text-neon-green transition-colors">👥 Team &amp; Invites →</a>
+                    <a href="/admin/" class="block px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 hover:border-neon-green/50 text-zinc-400 hover:text-white transition-colors">🛠️ Django Admin →</a>
+                    {% endif %}
+                </div>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    {% if recent_activity %}
+    <div class="glass-panel p-6">
+        <h3 class="font-mono text-xs text-neon-green uppercase tracking-wider mb-4">// Recent Activity</h3>
+        <div class="space-y-2.5">
+            {% for log in recent_activity|slice:":6" %}
+            <div class="flex items-start gap-4 p-3 rounded-xl bg-white/[0.02] border border-white/10 text-xs">
+                <span class="text-matrix-muted font-mono whitespace-nowrap">{{ log.timestamp|date:"M d, H:i" }}</span>
+                <span class="px-2 py-0.5 rounded font-mono bg-emerald-950/50 text-neon-green">{{ log.get_action_display }}</span>
+                <div class="flex-1 text-zinc-300">
+                    {{ log.model_name|default:"" }} <span class="text-white font-medium">{{ log.object_repr }}</span>
                 </div>
             </div>
-        </a>
+            {% endfor %}
+        </div>
     </div>
     {% endif %}
-
-    <!-- Quick Management Hub based on roles/permissions -->
-    <div class="mb-12">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-bold text-white font-mono">// DIRECT MODULE MANAGEMENT</h2>
-            <span class="text-xs text-slate-400 font-mono">1-click in-page management</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            
-            <!-- Applications management for reviewers & leads -->
-            {% if profile.role == 'super_admin' or profile.role == 'core_team_lead' or profile.role == 'application_reviewer' or request.user.is_superuser %}
-            <a href="/admin-portal/?tab=applications" class="glass-card rounded-2xl p-6 hover:border-amber-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">📋</div>
-                    <h3 class="font-bold text-white text-base">Review Applications</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">View student submissions, review motivations, update status & export CSV.</p>
-                </div>
-                <span class="text-xs text-amber-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Manage Applications →</span>
-            </a>
-            {% endif %}
-
-            <!-- Projects Management -->
-            {% if profile.role == 'super_admin' or profile.role == 'core_team_lead' or profile.role == 'division_member' or request.user.is_staff %}
-            <a href="/admin-portal/?tab=projects" class="glass-card rounded-2xl p-6 hover:border-neon-green/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">🚀</div>
-                    <h3 class="font-bold text-white text-base">Manage Projects</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Publish new builds, update team members, technologies, and repositories.</p>
-                </div>
-                <span class="text-xs neon-text-green mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Projects Portal →</span>
-            </a>
-            {% endif %}
-
-            <!-- Competitions -->
-            {% if profile.role == 'super_admin' or profile.role == 'core_team_lead' or profile.role == 'division_member' or request.user.is_staff %}
-            <a href="/admin-portal/?tab=competitions" class="glass-card rounded-2xl p-6 hover:border-purple-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">⚔️</div>
-                    <h3 class="font-bold text-white text-base">Competitions</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Organize tournament squads, track themes, deadlines, and roster members.</p>
-                </div>
-                <span class="text-xs text-purple-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Manage Competitions →</span>
-            </a>
-            {% endif %}
-
-            <!-- Events & Registrations -->
-            {% if profile.role == 'super_admin' or profile.role == 'core_team_lead' or profile.role == 'content_contributor' or request.user.is_staff %}
-            <a href="/admin-portal/?tab=events" class="glass-card rounded-2xl p-6 hover:border-purple-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">📅</div>
-                    <h3 class="font-bold text-white text-base">Manage Events</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Update hackathons, registration capacity, announcements, and results.</p>
-                </div>
-                <span class="text-xs text-purple-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Events Portal →</span>
-            </a>
-
-            <a href="/admin-portal/?tab=registrations" class="glass-card rounded-2xl p-6 hover:border-cyan-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">🎟️</div>
-                    <h3 class="font-bold text-white text-base">Event Registrations</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Manage RSVPs, verify attendance, check-in guests, and export CSVs.</p>
-                </div>
-                <span class="text-xs text-cyan-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Manage RSVPs →</span>
-            </a>
-
-            <a href="/admin-portal/?tab=ideas" class="glass-card rounded-2xl p-6 hover:border-cyan-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">💡</div>
-                    <h3 class="font-bold text-white text-base">Ideas & Roadmap</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Add research directions, update stage progress, and link to completed projects.</p>
-                </div>
-                <span class="text-xs text-cyan-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Roadmap Portal →</span>
-            </a>
-            {% endif %}
-
-            <!-- Idea Submissions Reviewer Dashboard -->
-            {% if profile.role == 'super_admin' or profile.role == 'core_team_lead' or profile.role == 'application_reviewer' or request.user.is_staff %}
-            <a href="/admin-portal/?tab=pitches" class="glass-card rounded-2xl p-6 hover:border-amber-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">📬</div>
-                    <h3 class="font-bold text-white text-base">Idea Pitches</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Review public pitches submitted by students and convert into public roadmap projects.</p>
-                </div>
-                <span class="text-xs text-amber-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Review Pitches →</span>
-            </a>
-
-            <a href="/admin-portal/?tab=interviews" class="glass-card rounded-2xl p-6 hover:border-emerald-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">🕒</div>
-                    <h3 class="font-bold text-white text-base">Interview Slots</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Create interview scheduling slots and monitor candidate calendar bookings.</p>
-                </div>
-                <span class="text-xs text-emerald-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Interview Calendar →</span>
-            </a>
-
-            <a href="/admin-portal/?tab=skills" class="glass-card rounded-2xl p-6 hover:border-indigo-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">🧬</div>
-                    <h3 class="font-bold text-white text-base">Skill Tracks & Levels</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Add tracks, curate topics, resource links, and update curriculum matrix.</p>
-                </div>
-                <span class="text-xs text-indigo-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Curriculum Portal →</span>
-            </a>
-
-            <a href="/admin-portal/?tab=team" class="glass-card rounded-2xl p-6 hover:border-pink-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">👥</div>
-                    <h3 class="font-bold text-white text-base">Club Team & Squad</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Add club officers, division leads, update avatars, bios, and social links.</p>
-                </div>
-                <span class="text-xs text-pink-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Team Roster →</span>
-            </a>
-            {% endif %}
-
-            <!-- Site Stats & Config -->
-            {% if request.user.is_staff or profile.role == 'super_admin' %}
-            <a href="/admin-portal/?tab=config" class="glass-card rounded-2xl p-6 hover:border-purple-400/60 transition-all flex flex-col justify-between group">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">⚙️</div>
-                    <h3 class="font-bold text-white text-base">Site Config & Stats</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Update hero copy, mission statements, contact emails, and live counters.</p>
-                </div>
-                <span class="text-xs text-purple-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Site Settings →</span>
-            </a>
-
-            <a href="/admin/" class="glass-card rounded-2xl p-6 hover:border-slate-500/60 transition-all flex flex-col justify-between group opacity-75 hover:opacity-100">
-                <div>
-                    <div class="text-3xl mb-3 group-hover:scale-110 transition-transform">🛠️</div>
-                    <h3 class="font-bold text-slate-300 text-base">Django Backend Admin</h3>
-                    <p class="text-xs text-dark-text mt-1.5 leading-relaxed">Raw database administration and low-level Django model tables.</p>
-                </div>
-                <span class="text-xs text-slate-400 mt-4 font-mono font-medium group-hover:translate-x-1 transition-transform inline-block">Low-Level CMS →</span>
-            </a>
-            {% endif %}
-        </div>
-    </div>
-
-    <!-- Profile & Activity log -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Profile Card -->
-        <div class="glass-card rounded-2xl p-6">
-            <h3 class="font-bold text-sm font-mono text-dark-text mb-4">// MY PROFILE</h3>
-            <div class="flex items-center gap-4 mb-4">
-                {% if profile.photo %}
-                <img src="{{ profile.photo.url }}" class="w-16 h-16 rounded-full object-cover ring-2 ring-neon-green/30">
-                {% else %}
-                <div class="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black" style="background:linear-gradient(135deg,#00ff88,#00d4ff);color:#000">
-                    {{ request.user.username|slice:":1"|upper }}
-                </div>
-                {% endif %}
-                <div>
-                    <div class="font-bold text-white text-base">{{ request.user.get_full_name|default:request.user.username }}</div>
-                    <div class="text-xs text-dark-text">{{ request.user.email|default:"No email set" }}</div>
-                </div>
-            </div>
-            {% if profile.bio %}
-            <p class="text-dark-text text-xs leading-relaxed mb-4">{{ profile.bio }}</p>
-            {% endif %}
-            <div class="flex gap-4 pt-3 border-t border-dark-border/40 text-xs font-mono">
-                {% if profile.linkedin_url %}<a href="{{ profile.linkedin_url }}" target="_blank" class="text-cyan-400 hover:underline">LinkedIn</a>{% endif %}
-                {% if profile.github_url %}<a href="{{ profile.github_url }}" target="_blank" class="text-neon-green hover:underline">GitHub</a>{% endif %}
-            </div>
-        </div>
-
-        <!-- Activity Audit Log -->
-        <div class="lg:col-span-2 glass-card rounded-2xl p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="font-bold text-sm font-mono text-dark-text">// RECENT AUDIT LOGS</h3>
-                {% if request.user.is_superuser %}
-                <a href="/admin/accounts/activitylog/" class="text-xs neon-text-green font-mono">Full Audit Logs →</a>
-                {% endif %}
-            </div>
-
-            {% if recent_activity %}
-            <div class="space-y-3">
-                {% for log in recent_activity %}
-                <div class="flex items-start gap-4 p-3 rounded-xl bg-white/[0.02] border border-dark-border/50 text-xs">
-                    <span class="text-dark-text font-mono mt-0.5 whitespace-nowrap">{{ log.timestamp|date:"M d, H:i" }}</span>
-                    <span class="px-2 py-0.5 rounded font-mono font-medium {% if log.action == 'login' %}bg-emerald-950/40 text-emerald-400{% elif log.action == 'delete' %}bg-red-950/40 text-red-400{% else %}bg-blue-950/40 text-blue-400{% endif %}">
-                        {{ log.get_action_display }}
-                    </span>
-                    <div class="flex-1 text-slate-300">
-                        {{ log.model_name|default:"" }} <span class="text-white font-medium">{{ log.object_repr }}</span>
-                        {% if log.details %}<span class="text-dark-text block mt-0.5 text-[11px]">{{ log.details }}</span>{% endif %}
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="text-center py-8 text-dark-text text-sm">
-                No recent activity recorded for this account.
-            </div>
-            {% endif %}
-        </div>
-    </div>
 </div>
 {% endblock %}

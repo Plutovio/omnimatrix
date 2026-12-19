@@ -1,0 +1,12 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}Reply to Your Query [{{ query.reference_id }}]{% endblock %}
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #19f58b; text-transform: uppercase; margin-bottom: 8px;">&gt; QUERY ANSWERED</p>
+<h2 style="font-size: 22px; color: #ffffff; margin-top: 0;">Hello {{ query.first_name }},</h2>
+<p>Our team has replied to your query <strong>{{ query.reference_id }}</strong> — <em>{{ query.subject }}</em>:</p>
+<div style="background: rgba(25,245,139,0.08); border: 1px solid rgba(25,245,139,0.35); border-radius: 8px; padding: 18px; margin: 20px 0;">
+    <p style="margin: 0; color: #f1f5f9; font-size: 14px; line-height: 1.6;">{{ query.public_answer|linebreaksbr }}</p>
+</div>
+<p style="font-size: 12px; color: #94a3b8;">Original question: {{ query.message|truncatewords:40 }}</p>
+<p style="font-size: 13px; color: #94a3b8; margin-top: 24px;">Best regards,<br><strong style="color: #f1f5f9;">Omnimatrix Team</strong></p>
+{% endblock %}

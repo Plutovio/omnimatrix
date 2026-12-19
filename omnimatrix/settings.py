@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, unquote
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -9,13 +10,31 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 load_dotenv(BASE_DIR / '.env.local')
 
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-omnimatrix-dev-key-change-in-production-xyz')
-DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
-raw_hosts = os.environ.get('ALLOWED_HOSTS', '*')
+DJANGO_ENV = os.environ.get('DJANGO_ENV', 'production').strip().lower()
+IS_LOCAL = (DJANGO_ENV == 'development')
+_INSECURE_DEV_KEY = 'django-insecure-omnimatrix-dev-key-change-in-production-xyz'
+
+DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 't')
+SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    if IS_LOCAL:
+        SECRET_KEY = _INSECURE_DEV_KEY
+    else:
+        raise ImproperlyConfigured('SECRET_KEY must be set when DJANGO_ENV is not "development".')
+elif not IS_LOCAL and SECRET_KEY == _INSECURE_DEV_KEY:
+    raise ImproperlyConfigured('SECRET_KEY must not use the insecure default outside development.')
+
+raw_hosts = os.environ.get('ALLOWED_HOSTS', '127.0.0.1,localhost' if IS_LOCAL else '')
 ALLOWED_HOSTS = [h.strip() for h in raw_hosts.split(',') if h.strip()]
 render_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
 if render_hostname and render_hostname not in ALLOWED_HOSTS and '*' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(render_hostname)
+
+if not IS_LOCAL:
+    if not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            'ALLOWED_HOSTS must be explicitly set and must not contain "*" when DJANGO_ENV is not "development".'
+        )
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -24,6 +43,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',
     # Third party
     'taggit',
     'import_export',
@@ -39,6 +59,7 @@ INSTALLED_APPS = [
     'community',
     'applications',
     'accounts',
+    'queries',
 ]
 
 MIDDLEWARE = [
@@ -147,14 +168,22 @@ LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_REDIRECT_URL = '/'
 
-# Email backend: console for dev, SMTP for production (Brevo-compatible)
-EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+# Email backend: console only when DEBUG=True, SMTP in production (env-configurable)
+_default_email_backend = (
+    'django.core.mail.backends.console.EmailBackend'
+    if DEBUG
+    else 'django.core.mail.backends.smtp.EmailBackend'
+)
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', _default_email_backend)
 EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp-relay.brevo.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
+EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False').lower() in ('true', '1', 't')
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', 15))
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Omnimatrix <noreply@omnimatrix.club>')
+QUERIES_NOTIFICATION_EMAIL = os.environ.get('QUERIES_NOTIFICATION_EMAIL', DEFAULT_FROM_EMAIL)
 SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8008')
 
 # Applicant email flags
@@ -163,7 +192,7 @@ SEND_REVIEWED_EMAIL = os.environ.get('SEND_REVIEWED_EMAIL', 'True').lower() in (
 EMAIL_SEND_IMMEDIATELY = os.environ.get('EMAIL_SEND_IMMEDIATELY', 'True').lower() in ('true', '1', 't')
 EMAIL_REPLY_TO = os.environ.get('EMAIL_REPLY_TO', '')
 EMAIL_MAX_ATTEMPTS = int(os.environ.get('EMAIL_MAX_ATTEMPTS', 3))
-BREVO_WEBHOOK_SECRET = os.environ.get('BREVO_WEBHOOK_SECRET', 'dev-webhook-secret-omnimatrix')
+BREVO_WEBHOOK_SECRET = os.environ.get('BREVO_WEBHOOK_SECRET', '').strip()
 DECISION_HOLD_REQUIRED = os.environ.get('DECISION_HOLD_REQUIRED', 'False').lower() in ('true', '1', 't')
 APPLICATION_RETENTION_DAYS = int(os.environ.get('APPLICATION_RETENTION_DAYS', 365))
 BACKUP_DIR = os.environ.get('BACKUP_DIR', os.path.join(BASE_DIR, 'backups'))
@@ -181,10 +210,30 @@ SESSION_COOKIE_AGE = 86400  # 1 day default, extended to 30 days if 'remember me
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 
-# Login attempt settings
+# Login attempt & proxy settings
 LOGIN_MAX_ATTEMPTS = int(os.environ.get('LOGIN_MAX_ATTEMPTS', 5))
 LOGIN_LOCKOUT_MINUTES = int(os.environ.get('LOGIN_LOCKOUT_MINUTES', 15))
-USE_X_FORWARDED_FOR = os.environ.get('USE_X_FORWARDED_FOR', 'False').lower() in ('true', '1', 't')
+TRUSTED_PROXY_COUNT = int(os.environ.get('TRUSTED_PROXY_COUNT', '0' if DEBUG else '1'))
+
+# Shared DatabaseCache so rate limits persist across workers and restarts
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'omnimatrix_cache_table',
+    }
+}
+
+# Persistent Cloud Media Storage (S3-compatible), local disk fallback for dev
+AWS_STORAGE_BUCKET_NAME = os.environ.get('AWS_STORAGE_BUCKET_NAME', '').strip()
+
+if AWS_STORAGE_BUCKET_NAME:
+    DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+    AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '')
+    AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', '')
+    AWS_S3_REGION_NAME = os.environ.get('AWS_S3_REGION_NAME', 'us-east-1')
+    AWS_S3_ENDPOINT_URL = os.environ.get('AWS_S3_ENDPOINT_URL', None) or None
+    AWS_QUERYSTRING_AUTH = False
+    AWS_DEFAULT_ACL = None
 
 # Production Security Settings
 if not DEBUG:
@@ -192,8 +241,16 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True').lower() in ('true', '1', 't')
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    if SITE_URL.startswith('https://'):
-        CSRF_TRUSTED_ORIGINS = [SITE_URL.rstrip('/')]
+    CSRF_COOKIE_HTTPONLY = True
+    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+    raw_csrf = os.environ.get('CSRF_TRUSTED_ORIGINS', '').strip()
+    CSRF_TRUSTED_ORIGINS = [o.strip() for o in raw_csrf.split(',') if o.strip()]
+    if SITE_URL.startswith('https://') and SITE_URL.rstrip('/') not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(SITE_URL.rstrip('/'))
+    if render_hostname:
+        render_origin = f'https://{render_hostname}'
+        if render_origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(render_origin)
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', 31536000))

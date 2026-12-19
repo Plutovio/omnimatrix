@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}OMNIMATRIX | Build What's Next.{% endblock %}
+{% block title %}OMNIMATRIX{% endblock %}
 
 {% block content %}
 <!-- 1. HERO SECTION: Full-Width Cinematic Background with Overlay & Parallax Drift -->
-<section class="relative min-h-[76vh] sm:min-h-[82vh] lg:h-[92vh] w-full flex flex-col justify-between pt-12 sm:pt-16 lg:pt-20 pb-16 sm:pb-24 lg:pb-28 overflow-hidden">
+<section class="relative min-h-[68vh] sm:min-h-[82vh] lg:h-[92vh] w-full flex flex-col justify-between pt-8 sm:pt-16 lg:pt-20 pb-12 sm:pb-24 lg:pb-28 overflow-hidden">
     <!-- FULL-BLEED BACKGROUND LAYER: Real artwork with object-fit: cover, object-position: right center, slow floating drift -->
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
-        <img src="{% static 'assets/hero-scene.webp' %}" alt="Omnimatrix Scene Artwork" 
+        <img src="{% static 'assets/hero-scene.webp' %}" alt="Omnimatrix Scene Artwork" width="1600" height="900" fetchpriority="high" decoding="async"
              class="w-full h-full object-cover object-[right_center] hero-parallax-drift">
     </div>
 
@@ -110,25 +110,34 @@
                     {% endfor %}
                 </div>
                 {% endif %}
+                <!-- Responsive Tagline Bar for Mobile & Tablet -->
+                <div class="lg:hidden flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 border-t border-white/10 text-[10px] font-mono tracking-[0.2em] text-matrix-muted uppercase">
+                    <span>IDEAS</span>
+                    <span class="text-neon-green">·</span>
+                    <span>PEOPLE</span>
+                    <span class="text-neon-green">·</span>
+                    <span>TECHNOLOGY</span>
+                    <span class="text-neon-green">·</span>
+                    <span class="text-zinc-200">A BETTER TOMORROW</span>
+                </div>
             </div>
 
-            <!-- Right-Edge Content: Vertical stack and Watch Our Story pill -->
+            <!-- Right-Edge Content: Vertical stack and Story link -->
             <div class="lg:col-span-4 xl:col-span-3 hidden lg:flex flex-col justify-between items-end h-[360px] py-1">
                 <!-- Vertical Stack at Right Edge: 1px green left border, tiny mono caps, muted -->
-                <div class="border-l border-neon-green/60 pl-3.5 py-1 text-left space-y-0.5">
-                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">IDEAS</div>
-                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">PEOPLE</div>
-                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">TECHNOLOGY</div>
-                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">A BETTER</div>
-                    <div class="font-mono text-[10px] text-matrix-muted tracking-wider uppercase leading-snug">TOMORROW</div>
+                <div class="border-l border-neon-green/60 pl-3.5 py-1 text-left space-y-1">
+                    <div class="font-mono text-[10px] text-matrix-muted tracking-[0.22em] uppercase leading-snug">IDEAS</div>
+                    <div class="font-mono text-[10px] text-matrix-muted tracking-[0.22em] uppercase leading-snug">PEOPLE</div>
+                    <div class="font-mono text-[10px] text-matrix-muted tracking-[0.22em] uppercase leading-snug">TECHNOLOGY</div>
+                    <div class="font-mono text-[10px] text-zinc-200 tracking-[0.22em] uppercase leading-snug pt-0.5">A BETTER TOMORROW</div>
                 </div>
 
-                <!-- Watch Our Story pill button at bottom-right of hero -->
-                <a href="/memories/" class="pill-btn-subtle !py-2.5 !px-5 text-xs flex items-center gap-3 border-white/15 hover:border-neon-green shadow-xl group">
+                <!-- Story button linked to real content -->
+                <a href="{% if story_video %}/memories/{{ story_video.album.slug }}/{% else %}/community/#about{% endif %}" class="pill-btn-subtle !py-2.5 !px-5 text-xs flex items-center gap-3 border-white/15 hover:border-neon-green shadow-xl group">
                     <div class="w-6 h-6 rounded-full bg-neon-green/20 border border-neon-green/50 flex items-center justify-center text-neon-green text-[10px] group-hover:bg-neon-green group-hover:text-black transition-colors">
-                        ▶
+                        {% if story_video %}▶{% else %}→{% endif %}
                     </div>
-                    <span class="text-white font-medium text-xs">Watch Our Story</span>
+                    <span class="text-white font-medium text-xs">{% if story_video %}Watch Our Story{% else %}Our Story &amp; Mission{% endif %}</span>
                     <span class="text-neon-green text-xs group-hover:translate-x-0.5 transition-transform">→</span>
                 </a>
             </div>
@@ -149,7 +158,11 @@
                     {% if highlight_event.cover_image %}
                     <img src="{{ highlight_event.cover_image.url }}" alt="{{ highlight_event.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     {% else %}
-                    <img src="{% static 'images/event_summit_banner.jpg' %}" alt="{{ highlight_event.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/events.webp' %}'">
+                    <img src="{% static 'images/event_summit_banner-800.webp' %}"
+                         srcset="{% static 'images/event_summit_banner-480.webp' %} 480w, {% static 'images/event_summit_banner-800.webp' %} 800w, {% static 'images/event_summit_banner-1200.webp' %} 1200w"
+                         sizes="(max-width: 640px) 100vw, 224px"
+                         width="800" height="450" decoding="async"
+                         alt="{{ highlight_event.name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     {% endif %}
                     <div class="absolute inset-0 bg-gradient-to-t from-[#060b09] via-transparent to-transparent"></div>
                 </div>
@@ -220,22 +233,25 @@
         </div>
 
         <div class="flex items-center gap-3">
-            <span class="text-xs text-matrix-subtle font-mono hidden md:inline">Navigating 5 Core Pillars</span>
+            <span id="pillar-indicator" class="text-xs text-matrix-subtle font-mono hidden md:inline">Pillar 1 of 5 · Projects</span>
             <div class="flex items-center gap-2">
-                <a href="/projects/" class="btn-circle-arrow" title="Previous Pillar">←</a>
-                <a href="/projects/" class="btn-circle-arrow" title="Next Pillar">→</a>
+                <button type="button" id="pillar-prev-btn" class="btn-circle-arrow" aria-label="Previous Pillar" title="Previous Pillar">←</button>
+                <button type="button" id="pillar-next-btn" class="btn-circle-arrow" aria-label="Next Pillar" title="Next Pillar">→</button>
             </div>
         </div>
     </div>
 
-    <!-- 5 Cards: Full Image Fill, Dark Gradient Overlay, Green Icon, Title, Muted Desc, Circular Green Arrow -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
+    <!-- 5 Cards: Swipeable scroll-snap carousel on mobile, 5-column grid on desktop -->
+    <div id="pillars-carousel" tabindex="0" role="region" aria-label="5 Core Pillars" class="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 no-scrollbar lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:pb-0 focus:outline-none">
         
         <!-- Card 1: Projects -->
-        <a href="/projects/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+        <a href="/projects/" data-pillar-card data-pillar-name="Projects" class="cyber-card group overflow-hidden flex-shrink-0 w-[80vw] sm:w-[44vw] lg:w-auto snap-center flex flex-col justify-between ring-1 ring-neon-green/60 shadow-neon-sm">
             <div>
                 <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
-                    <img src="{% static 'images/explore_projects.jpg' %}" alt="Projects" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/projects.webp' %}'">
+                    <img src="{% static 'images/explore_projects-480.webp' %}"
+                         srcset="{% static 'images/explore_projects-480.webp' %} 480w, {% static 'images/explore_projects-800.webp' %} 800w, {% static 'images/explore_projects-1200.webp' %} 1200w"
+                         sizes="(max-width: 640px) 80vw, (max-width: 1024px) 44vw, 260px"
+                         width="480" height="320" alt="Projects" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
                 </div>
                 <div class="p-5">
@@ -252,10 +268,13 @@
         </a>
 
         <!-- Card 2: Ideas -->
-        <a href="/ideas/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+        <a href="/ideas/" data-pillar-card data-pillar-name="Ideas" class="cyber-card group overflow-hidden flex-shrink-0 w-[80vw] sm:w-[44vw] lg:w-auto snap-center flex flex-col justify-between">
             <div>
                 <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
-                    <img src="{% static 'images/explore_ideas.jpg' %}" alt="Ideas" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/ideas.webp' %}'">
+                    <img src="{% static 'images/explore_ideas-480.webp' %}"
+                         srcset="{% static 'images/explore_ideas-480.webp' %} 480w, {% static 'images/explore_ideas-800.webp' %} 800w, {% static 'images/explore_ideas-1200.webp' %} 1200w"
+                         sizes="(max-width: 640px) 80vw, (max-width: 1024px) 44vw, 260px"
+                         width="480" height="320" alt="Ideas" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
                 </div>
                 <div class="p-5">
@@ -272,10 +291,13 @@
         </a>
 
         <!-- Card 3: Skill Tracks -->
-        <a href="/community/skills/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+        <a href="/community/skills/" data-pillar-card data-pillar-name="Skill Tracks" class="cyber-card group overflow-hidden flex-shrink-0 w-[80vw] sm:w-[44vw] lg:w-auto snap-center flex flex-col justify-between">
             <div>
                 <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
-                    <img src="{% static 'images/explore_skills.jpg' %}" alt="Skill Tracks" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/skills.webp' %}'">
+                    <img src="{% static 'images/explore_skills-480.webp' %}"
+                         srcset="{% static 'images/explore_skills-480.webp' %} 480w, {% static 'images/explore_skills-800.webp' %} 800w, {% static 'images/explore_skills-1200.webp' %} 1200w"
+                         sizes="(max-width: 640px) 80vw, (max-width: 1024px) 44vw, 260px"
+                         width="480" height="320" alt="Skill Tracks" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
                 </div>
                 <div class="p-5">
@@ -292,10 +314,13 @@
         </a>
 
         <!-- Card 4: Community -->
-        <a href="/community/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+        <a href="/community/" data-pillar-card data-pillar-name="Community" class="cyber-card group overflow-hidden flex-shrink-0 w-[80vw] sm:w-[44vw] lg:w-auto snap-center flex flex-col justify-between">
             <div>
                 <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
-                    <img src="{% static 'images/explore_community.jpg' %}" alt="Community" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/community.webp' %}'">
+                    <img src="{% static 'images/explore_community-480.webp' %}"
+                         srcset="{% static 'images/explore_community-480.webp' %} 480w, {% static 'images/explore_community-800.webp' %} 800w, {% static 'images/explore_community-1200.webp' %} 1200w"
+                         sizes="(max-width: 640px) 80vw, (max-width: 1024px) 44vw, 260px"
+                         width="480" height="320" alt="Community" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
                 </div>
                 <div class="p-5">
@@ -312,10 +337,13 @@
         </a>
 
         <!-- Card 5: Events & Competitions -->
-        <a href="/events/" class="cyber-card group overflow-hidden block flex flex-col justify-between">
+        <a href="/events/" data-pillar-card data-pillar-name="Events & Competitions" class="cyber-card group overflow-hidden flex-shrink-0 w-[80vw] sm:w-[44vw] lg:w-auto snap-center flex flex-col justify-between">
             <div>
                 <div class="h-36 w-full overflow-hidden bg-black/60 relative green-tint-overlay">
-                    <img src="{% static 'images/explore_events.jpg' %}" alt="Events" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='{% static 'assets/cards/events.webp' %}'">
+                    <img src="{% static 'images/explore_events-480.webp' %}"
+                         srcset="{% static 'images/explore_events-480.webp' %} 480w, {% static 'images/explore_events-800.webp' %} 800w, {% static 'images/explore_events-1200.webp' %} 1200w"
+                         sizes="(max-width: 640px) 80vw, (max-width: 1024px) 44vw, 260px"
+                         width="480" height="320" alt="Events" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#08100d] via-transparent to-transparent"></div>
                 </div>
                 <div class="p-5">
@@ -421,81 +449,34 @@
             <div>
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono border border-white/10 bg-black/60 text-zinc-300 uppercase font-semibold">
-                        {{ comp.get_level_display }}
+                        {{ comp.get_status_display }}
                     </span>
-                    {% if comp.track %}
-                    <span class="text-[10px] font-mono text-neon-green bg-emerald-950/40 px-2.5 py-0.5 rounded-full border border-neon-green/30">{{ comp.track.name }}</span>
+                    {% if comp.event_type %}
+                    <span class="text-[10px] font-mono text-neon-green bg-emerald-950/40 px-2.5 py-0.5 rounded-full border border-neon-green/30">{{ comp.event_type.name }}</span>
                     {% endif %}
                 </div>
 
-                <h3 class="font-pixel text-lg font-bold text-white mb-1 group-hover:text-neon-green transition-colors">
-                    {{ comp.title }}
+                <h3 class="font-pixel text-lg font-bold text-white mb-2">
+                    {{ comp.name }}
                 </h3>
 
-                <div class="text-xs font-mono text-matrix-muted mb-4 flex items-center gap-2">
-                    <span class="text-zinc-500">Theme:</span>
-                    <span class="text-zinc-200 font-medium">{{ comp.theme }}</span>
-                </div>
+                <p class="text-xs text-matrix-muted mb-4 line-clamp-2 leading-relaxed font-sans">
+                    {{ comp.description }}
+                </p>
 
-                <!-- Deadline countdown -->
-                {% if comp.deadline %}
-                <div class="glass-panel p-3 mb-4 text-xs font-mono {% if comp.is_deadline_within_7_days %}border-yellow-500/50 text-yellow-300{% else %}border-white/10 text-matrix-muted{% endif %}">
-                    <div class="text-[9px] uppercase tracking-wider mb-1 flex items-center justify-between text-zinc-400">
-                        <span>Deadline Countdown</span>
-                        {% if comp.is_deadline_within_7_days %}
-                        <span class="text-yellow-400 font-bold">&lt; 7 DAYS</span>
-                        {% endif %}
-                    </div>
-                    <div class="countdown-timer font-bold text-sm text-neon-green" data-deadline="{{ comp.deadline|date:'c' }}">
-                        {{ comp.deadline|date:"M d, Y" }}
-                    </div>
-                </div>
-                {% endif %}
-
-                <!-- Team Lead & Squad Avatars -->
-                <div class="space-y-2 mb-4 pt-3 border-t border-white/10 text-xs font-sans">
-                    {% if comp.team_lead %}
-                    <div class="flex items-center gap-2.5">
-                        {% if comp.team_lead.photo %}
-                        <img src="{{ comp.team_lead.photo.url }}" alt="{{ comp.team_lead.name }}" class="w-6 h-6 rounded-full object-cover border border-neon-green/40">
-                        {% else %}
-                        <div class="w-6 h-6 rounded-full bg-emerald-950 border border-neon-green/40 flex items-center justify-center text-[10px] text-neon-green font-bold">
-                            {{ comp.team_lead.name|slice:":1" }}
-                        </div>
-                        {% endif %}
-                        <div class="truncate">
-                            <span class="text-[10px] text-zinc-500 font-mono block">Lead:</span>
-                            <span class="text-zinc-200 font-medium truncate">{{ comp.team_lead.name }}</span>
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    {% if comp.team_roster.all %}
-                    <div class="flex items-center gap-2 pt-1.5">
-                        <span class="text-[10px] text-zinc-500 font-mono mr-1">Roster:</span>
-                        <div class="flex -space-x-2 overflow-hidden">
-                            {% for role_obj in comp.team_roster.all|slice:":4" %}
-                                {% if role_obj.member.photo %}
-                                <img src="{{ role_obj.member.photo.url }}" alt="{{ role_obj.member.name }}" title="{{ role_obj.member.name }} ({{ role_obj.role }})" class="w-6 h-6 rounded-full object-cover border border-[#060b09] ring-1 ring-neon-green/50">
-                                {% else %}
-                                <div title="{{ role_obj.member.name }} ({{ role_obj.role }})" class="w-6 h-6 rounded-full bg-emerald-950 border border-neon-green/50 text-[10px] text-neon-green flex items-center justify-center font-mono">
-                                    {{ role_obj.member.name|slice:":1" }}
-                                </div>
-                                {% endif %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endif %}
+                <div class="glass-panel p-3 mb-4 text-xs font-mono border-white/10 text-matrix-muted space-y-1">
+                    <div><span class="text-zinc-500">Date:</span> <span class="text-neon-green font-semibold">{{ comp.date|date:"M d, Y" }}</span></div>
+                    <div class="truncate"><span class="text-zinc-500">Where:</span> <span class="text-zinc-200">{{ comp.location }}</span></div>
                 </div>
             </div>
 
-            <a href="{% url 'events:competition_detail' slug=comp.slug %}" class="pill-btn-glow w-full text-center !text-xs !py-2.5">
-                Inspect Squad →
+            <a href="{% url 'events:detail' slug=comp.slug %}" class="pill-btn-glow w-full text-center !text-xs !py-2.5">
+                View Event →
             </a>
         </div>
         {% empty %}
         <div class="col-span-full glass-panel p-10 text-center text-matrix-muted font-mono text-xs">
-            No upcoming tournaments scheduled right now. Check back soon!
+            No upcoming events or competitions scheduled right now. Check back soon!
         </div>
         {% endfor %}
     </div>
@@ -576,6 +557,56 @@ setInterval(() => {
     updateSummitCountdown();
     updateDeadlines();
 }, 1000);
+
+// Interactive 5-Pillar Carousel with keyboard support
+(function initPillarsCarousel() {
+    const cards = Array.from(document.querySelectorAll('[data-pillar-card]'));
+    const prevBtn = document.getElementById('pillar-prev-btn');
+    const nextBtn = document.getElementById('pillar-next-btn');
+    const indicator = document.getElementById('pillar-indicator');
+    const carousel = document.getElementById('pillars-carousel');
+    if (!cards.length) return;
+
+    let activeIdx = 0;
+
+    function setActive(idx, focusCard) {
+        activeIdx = (idx + cards.length) % cards.length;
+        cards.forEach((card, i) => {
+            if (i === activeIdx) {
+                card.classList.add('ring-1', 'ring-neon-green/60', 'shadow-neon-sm');
+                card.setAttribute('aria-current', 'true');
+            } else {
+                card.classList.remove('ring-1', 'ring-neon-green/60', 'shadow-neon-sm');
+                card.removeAttribute('aria-current');
+            }
+        });
+        if (indicator) {
+            const name = cards[activeIdx].dataset.pillarName || '';
+            indicator.textContent = `Pillar ${activeIdx + 1} of ${cards.length} · ${name}`;
+        }
+        if (focusCard) {
+            cards[activeIdx].focus();
+            cards[activeIdx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', () => setActive(activeIdx - 1, true));
+    if (nextBtn) nextBtn.addEventListener('click', () => setActive(activeIdx + 1, true));
+
+    if (carousel) {
+        carousel.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setActive(activeIdx + 1, true);
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setActive(activeIdx - 1, true);
+            }
+        });
+    }
+
+    setActive(0, false);
+})();
 </script>
 {% endblock %}
 {% endblock %}

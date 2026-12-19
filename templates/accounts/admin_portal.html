@@ -159,6 +159,11 @@
         <a href="?tab=pitches" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'pitches' %}active{% endif %}">
             📬 Pitches ({% if counts.pitches_new %}<span class="text-cyan-400">{{ counts.pitches_new }}</span>{% else %}0{% endif %})
         </a>
+        {% if can_manage_queries %}
+        <a href="?tab=queries" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'queries' %}active{% endif %}">
+            ✉️ Queries ({% if counts.queries_unanswered %}<span class="text-amber-400 font-bold">{{ counts.queries_unanswered }}</span>{% else %}0{% endif %})
+        </a>
+        {% endif %}
         <a href="?tab=skills" class="portal-tab-btn px-4 py-2 rounded-full text-xs font-mono border border-purple-900/40 text-slate-300 {% if active_tab == 'skills' %}active{% endif %}">
             ⚡ Skill Tracks
         </a>
@@ -889,6 +894,155 @@
     <!-- ============================================================== -->
     <!-- 8. TAB: IDEA PITCHES -->
     <!-- ============================================================== -->
+    {% if active_tab == 'queries' %}
+    <div class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-display text-xl font-bold text-white flex items-center gap-2">
+                    <span>✉️</span> Incoming Queries
+                    {% if counts.queries_unanswered %}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/20 border border-amber-400/40 text-amber-300">{{ counts.queries_unanswered }} unanswered</span>
+                    {% endif %}
+                </h2>
+                <p class="text-xs text-slate-400 font-mono">Assign queries, add internal notes, send email replies, or promote answered queries to public FAQs.</p>
+            </div>
+            <a href="?export=queries" class="pill-btn-subtle !text-xs !py-2 !px-4">📥 Export Queries CSV</a>
+        </div>
+
+        <form method="GET" class="cyber-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <input type="hidden" name="tab" value="queries">
+            <div class="lg:col-span-2">
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Search</label>
+                <input type="text" name="query_q" value="{{ query_search }}" placeholder="Reference ID, name, email, subject..." class="cyber-input w-full !text-xs">
+            </div>
+            <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Status</label>
+                <select name="query_status" class="cyber-input w-full !text-xs">
+                    <option value="">All Statuses</option>
+                    {% for val, label in query_status_choices %}
+                    <option value="{{ val }}" {% if query_status_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Category</label>
+                <select name="query_category" class="cyber-input w-full !text-xs">
+                    <option value="">All Categories</option>
+                    {% for val, label in query_category_choices %}
+                    <option value="{{ val }}" {% if query_category_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-4 flex-1">Filter</button>
+                <a href="?tab=queries" class="pill-btn-subtle !text-xs !py-2 !px-3">Reset</a>
+            </div>
+        </form>
+
+        <div class="space-y-4">
+            {% for q in queries_list %}
+            <div class="cyber-card p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-white/10 pb-3">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono mb-1">
+                            <span class="px-2 py-0.5 rounded bg-emerald-950/60 border border-neon-green/40 text-neon-green font-bold">{{ q.reference_id }}</span>
+                            <span class="px-2 py-0.5 rounded bg-white/5 border border-white/15 text-zinc-300">{{ q.get_category_display }}</span>
+                            <span class="px-2 py-0.5 rounded bg-amber-950/40 border border-amber-400/30 text-amber-300">{{ q.get_status_display }}</span>
+                            {% if q.is_public_requested %}
+                            <span class="px-2 py-0.5 rounded bg-cyan-950/40 border border-cyan-400/30 text-cyan-300">Public opt-in</span>
+                            {% endif %}
+                        </div>
+                        <h3 class="font-display text-base font-bold text-white">{{ q.subject }}</h3>
+                        <p class="text-[11px] font-mono text-slate-400 mt-0.5">
+                            {{ q.name }} ({{ q.email }}){% if q.year %} · {{ q.get_year_display }}{% endif %}{% if q.branch %} · {{ q.get_branch_display }}{% endif %} · {{ q.created_at|date:"M d, Y H:i" }}
+                        </p>
+                    </div>
+                </div>
+
+                <p class="text-xs text-zinc-200 leading-relaxed whitespace-pre-line">{{ q.message }}</p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+                    <!-- Triage: status, assign, internal notes, publish -->
+                    <form method="POST" class="space-y-2.5 p-3.5 rounded-xl bg-black/40 border border-white/10">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="update_query">
+                        <input type="hidden" name="active_tab" value="queries">
+                        <input type="hidden" name="query_id" value="{{ q.id }}">
+                        <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-bold">Triage &amp; Internal Notes</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <select name="status" class="cyber-input w-full !text-xs !py-1.5">
+                                {% for val, label in query_status_choices %}
+                                <option value="{{ val }}" {% if q.status == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="assigned_to" class="cyber-input w-full !text-xs !py-1.5">
+                                <option value="">Unassigned</option>
+                                {% for m in team_members %}
+                                <option value="{{ m.id }}" {% if q.assigned_to_id == m.id %}selected{% endif %}>{{ m.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <textarea name="internal_notes" rows="2" placeholder="Private internal notes..." class="cyber-input w-full !text-xs">{{ q.internal_notes }}</textarea>
+                        <input type="text" name="public_question" value="{{ q.public_question }}" placeholder="Sanitised public question (required to publish)..." class="cyber-input w-full !text-xs">
+                        <label class="flex items-start gap-2 text-[11px] font-mono {% if q.is_public_requested %}text-zinc-300 cursor-pointer{% else %}text-zinc-500 cursor-not-allowed{% endif %}">
+                            <input type="checkbox" name="is_public_published" {% if q.is_public_published and q.is_public_requested %}checked{% endif %} {% if not q.is_public_requested %}disabled{% endif %} class="mt-0.5 rounded accent-emerald-400">
+                            <span>
+                                {% if q.is_public_requested %}
+                                Show in public Answered Queries feed (first name &amp; category only)
+                                {% else %}
+                                Publishing disabled: asker did not opt in to making this query public.
+                                {% endif %}
+                            </span>
+                        </label>
+                        <button type="submit" class="pill-btn-subtle !text-[11px] !py-1.5 !px-4">Save Triage</button>
+                    </form>
+
+                    <!-- Reply & Promote to FAQ -->
+                    <div class="space-y-2.5 p-3.5 rounded-xl bg-black/40 border border-neon-green/20">
+                        <form method="POST" class="space-y-2.5">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="reply_query">
+                            <input type="hidden" name="active_tab" value="queries">
+                            <input type="hidden" name="query_id" value="{{ q.id }}">
+                            <div class="text-[10px] font-mono uppercase tracking-wider text-neon-green font-bold">Reply (Emails Asker &amp; Marks Answered)</div>
+                            <textarea name="public_answer" rows="3" placeholder="Write your reply here..." class="cyber-input w-full !text-xs">{{ q.public_answer }}</textarea>
+                            <input type="text" name="public_question" value="{{ q.public_question }}" placeholder="Sanitised public question (required to publish)..." class="cyber-input w-full !text-xs">
+                            <label class="flex items-start gap-2 text-[11px] font-mono {% if q.is_public_requested %}text-zinc-300 cursor-pointer{% else %}text-zinc-500 cursor-not-allowed{% endif %}">
+                                <input type="checkbox" name="is_public_published" {% if q.is_public_published and q.is_public_requested %}checked{% endif %} {% if not q.is_public_requested %}disabled{% endif %} class="mt-0.5 rounded accent-emerald-400">
+                                <span>
+                                    {% if q.is_public_requested %}
+                                    Publish answer on /queries/
+                                    {% else %}
+                                    Cannot publish: asker did not opt in.
+                                    {% endif %}
+                                </span>
+                            </label>
+                            <button type="submit" class="pill-btn-glow !text-[11px] !py-1.5 !px-4">Send Reply &amp; Mark Answered →</button>
+                        </form>
+                        {% if q.public_answer %}
+                        <form method="POST" class="pt-2 border-t border-white/10 space-y-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="promote_query_to_faq">
+                            <input type="hidden" name="active_tab" value="queries">
+                            <input type="hidden" name="query_id" value="{{ q.id }}">
+                            {% if not q.is_public_requested %}
+                            <input type="text" name="faq_question" required placeholder="Generic FAQ question (required for private query)..." class="cyber-input w-full !text-xs">
+                            {% endif %}
+                            <button type="submit" class="pill-btn-subtle !text-[11px] !py-1.5 !px-4">📌 Promote to Public FAQ</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="cyber-card p-10 text-center text-slate-400 font-mono text-xs">
+                No queries match the current filters.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     {% if active_tab == 'pitches' %}
     <div class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -896,12 +1050,52 @@
                 <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
                     <span>📬</span> Public Idea Submissions
                 </h2>
-                <p class="text-xs text-slate-400 font-mono">Review concepts submitted by external visitors and convert viable ideas to public Roadmap entries.</p>
+                <p class="text-xs text-slate-400 font-mono">Review, filter, add notes, update status, export CSV, or convert viable ideas to public Roadmap entries.</p>
             </div>
             <a href="?export=pitches" class="pill-btn-subtle !text-xs !py-2 !px-4">
                 📥 Export Pitches CSV
             </a>
         </div>
+
+        <!-- Search & Filters -->
+        <form method="GET" class="cyber-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+            <input type="hidden" name="tab" value="pitches">
+            <div class="lg:col-span-2">
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Search</label>
+                <input type="text" name="pitch_q" value="{{ pitch_search }}" placeholder="Title, name, email, or description..." class="cyber-input w-full !text-xs">
+            </div>
+            <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Status</label>
+                <select name="pitch_status" class="cyber-input w-full !text-xs">
+                    <option value="">All Statuses</option>
+                    {% for val, label in pitch_status_choices %}
+                    <option value="{{ val }}" {% if pitch_status_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Track</label>
+                <select name="pitch_track" class="cyber-input w-full !text-xs">
+                    <option value="">All Tracks</option>
+                    {% for val, label in pitch_track_choices %}
+                    <option value="{{ val }}" {% if pitch_track_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-mono text-slate-400 uppercase mb-1">Branch</label>
+                <select name="pitch_branch" class="cyber-input w-full !text-xs">
+                    <option value="">All Branches</option>
+                    {% for val, label in pitch_branch_choices %}
+                    <option value="{{ val }}" {% if pitch_branch_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-4 flex-1">Filter</button>
+                <a href="?tab=pitches" class="pill-btn-subtle !text-xs !py-2 !px-3">Reset</a>
+            </div>
+        </form>
 
         <div class="cyber-card overflow-hidden">
             <div class="overflow-x-auto">
@@ -911,52 +1105,65 @@
                             <th class="p-3.5">Submitter</th>
                             <th class="p-3.5">Concept Pitch</th>
                             <th class="p-3.5">Track</th>
-                            <th class="p-3.5">Status</th>
-                            <th class="p-3.5 text-right">Convert / Actions</th>
+                            <th class="p-3.5">Status &amp; Notes</th>
+                            <th class="p-3.5 text-right">Convert</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-purple-900/20 text-slate-300">
                         {% for pitch in pitches %}
-                        <tr class="hover:bg-white/[0.02] transition-colors">
+                        <tr class="hover:bg-white/[0.02] transition-colors align-top">
                             <td class="p-3.5">
                                 <div class="font-bold text-white">{{ pitch.name }}</div>
                                 <div class="text-[10px] text-slate-400">{{ pitch.email }}</div>
-                                <div class="text-[9px] text-slate-500">{{ pitch.get_year_display }} • {{ pitch.branch }}</div>
+                                <div class="text-[9px] text-slate-500">
+                                    {{ pitch.get_year_display }} • {% if pitch.branch == 'other' and pitch.branch_other %}{{ pitch.branch_other }}{% else %}{{ pitch.get_branch_display }}{% endif %}
+                                </div>
+                                <div class="text-[9px] text-slate-500 mt-1">{{ pitch.submitted_at|date:"M d, Y H:i" }}</div>
+                            </td>
+                            <td class="p-3.5 max-w-md">
+                                <div class="font-bold text-neon-green text-sm">{{ pitch.title }}</div>
+                                <p class="text-[11px] text-slate-300 font-light mt-1 line-clamp-3">{{ pitch.description }}</p>
                             </td>
                             <td class="p-3.5">
-                                <div class="font-bold text-purple-200 text-sm">{{ pitch.title }}</div>
-                                <p class="text-[11px] text-slate-300 font-light mt-1 line-clamp-2">{{ pitch.description }}</p>
-                            </td>
-                            <td class="p-3.5">
-                                <span class="px-2 py-0.5 rounded text-[10px] bg-purple-950/60 border border-purple-500/30 text-purple-300">
+                                <span class="px-2 py-0.5 rounded text-[10px] bg-emerald-950/40 border border-neon-green/30 text-neon-green">
                                     {{ pitch.get_track_display }}
                                 </span>
                             </td>
-                            <td class="p-3.5">
-                                <span class="px-2 py-0.5 rounded text-[10px] border {% if pitch.status == 'accepted' %}border-emerald-500/40 text-emerald-300 bg-emerald-950/30{% elif pitch.status == 'new' %}border-amber-400/40 text-amber-300 bg-amber-950/30{% else %}border-slate-500/40 text-slate-300 bg-slate-900/30{% endif %}">
-                                    {{ pitch.get_status_display }}
-                                </span>
+                            <td class="p-3.5 min-w-[240px]">
+                                <form method="POST" class="space-y-2">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="update_pitch_status">
+                                    <input type="hidden" name="submission_id" value="{{ pitch.id }}">
+                                    <input type="hidden" name="active_tab" value="pitches">
+                                    <select name="status" class="cyber-input w-full !text-[11px] !py-1.5 !px-2">
+                                        {% for val, label in pitch_status_choices %}
+                                        <option value="{{ val }}" {% if pitch.status == val %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <textarea name="reviewer_notes" rows="2" placeholder="Internal reviewer notes..." class="cyber-input w-full !text-[11px] !py-1.5 !px-2">{{ pitch.reviewer_notes }}</textarea>
+                                    <button type="submit" class="pill-btn-subtle !text-[10px] !py-1 !px-3 w-full">Save Status &amp; Notes</button>
+                                </form>
                             </td>
-                            <td class="p-3.5 text-right space-x-2">
+                            <td class="p-3.5 text-right whitespace-nowrap">
                                 {% if not pitch.converted_idea %}
                                 <form method="POST" class="inline">
                                     {% csrf_token %}
                                     <input type="hidden" name="action" value="convert_pitch">
                                     <input type="hidden" name="submission_id" value="{{ pitch.id }}">
                                     <input type="hidden" name="active_tab" value="pitches">
-                                    <button type="submit" class="btn-pill-primary !text-[11px] !py-1 !px-3 shadow-[0_0_12px_rgba(168,85,247,0.3)]">
-                                        ⚡ Convert to Public Idea
+                                    <button type="submit" class="btn-pill-primary !text-[11px] !py-1.5 !px-3">
+                                        ⚡ Convert to Idea
                                     </button>
                                 </form>
                                 {% else %}
-                                <a href="/ideas/{{ pitch.converted_idea.slug }}/" target="_blank" class="text-emerald-400 text-[11px] hover:underline">
-                                    ✓ Converted (View Idea ↗)
+                                <a href="/ideas/{{ pitch.converted_idea.slug }}/" target="_blank" class="text-neon-green text-[11px] hover:underline">
+                                    ✓ Converted ↗
                                 </a>
                                 {% endif %}
                             </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="5" class="p-8 text-center text-slate-400 font-mono">No student pitches submitted yet.</td></tr>
+                        <tr><td colspan="5" class="p-8 text-center text-slate-400 font-mono">No student pitches match the current filters.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -1028,14 +1235,24 @@
     <div class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
-                    <span>👥</span> Team Members & Role Access Control
-                </h2>
-                <p class="text-xs text-slate-400 font-mono">Manage club leads, core members, division associations, credentials, and site management permissions.</p>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h2 class="font-cinzel text-xl font-bold text-white flex items-center gap-2">
+                        <span>👥</span> Team Members &amp; Role Access Control
+                    </h2>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase border border-neon-green/40 bg-emerald-950/40 text-neon-green">Invite-Only</span>
+                </div>
+                <p class="text-xs text-slate-400 font-mono mt-1">Public registration is disabled. Create team accounts here and send a password-setup invite link or temporary password.</p>
             </div>
-            <button onclick="openModal('modal-add-team-member')" class="pill-btn-glow !text-xs !py-2 !px-4">
-                + Add Team Member
-            </button>
+            <div class="flex flex-wrap gap-2">
+                {% if is_super %}
+                <button onclick="openModal('modal-invite-team-account')" class="pill-btn-glow !text-xs !py-2 !px-4">
+                    ✉️ Create &amp; Invite Account
+                </button>
+                {% endif %}
+                <button onclick="openModal('modal-add-team-member')" class="pill-btn-subtle !text-xs !py-2 !px-4">
+                    + Add Team Profile
+                </button>
+            </div>
         </div>
 
         <div class="cyber-card overflow-hidden">
@@ -3169,6 +3386,93 @@
             <div class="flex justify-end gap-3 pt-2">
                 <button type="button" onclick="closeModal('modal-edit-member-access')" class="pill-btn-subtle !text-xs !py-2 !px-4">Cancel</button>
                 <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-6">Save Roles & Site Access →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Create & Invite Team Account (Invite-Only) -->
+<div id="modal-invite-team-account" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="cyber-card p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-neon-green/40 bg-[#08100d]">
+        <div class="flex items-center justify-between mb-5 border-b border-white/10 pb-3">
+            <div>
+                <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
+                    <span class="text-neon-green">✉️</span> Create &amp; Invite Team Account
+                </h3>
+                <span class="text-[11px] text-matrix-muted font-mono">Invite-only account provisioning</span>
+            </div>
+            <button type="button" onclick="closeModal('modal-invite-team-account')" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="invite_team_account">
+            <input type="hidden" name="active_tab" value="team">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-mono text-zinc-300 mb-1">Full Name *</label>
+                    <input type="text" name="name" required class="cyber-input w-full !text-xs" placeholder="e.g. Priya Verma">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-mono text-zinc-300 mb-1">Email Address *</label>
+                    <input type="email" name="email" required class="cyber-input w-full !text-xs" placeholder="priya@college.edu">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-mono text-zinc-300 mb-1">Username (optional)</label>
+                    <input type="text" name="username" class="cyber-input w-full !text-xs" placeholder="Auto-generated if blank">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-mono text-zinc-300 mb-1">Division</label>
+                    <select name="division_id" class="cyber-input w-full !text-xs">
+                        <option value="">-- General / Club-Wide --</option>
+                        {% for d in divisions %}
+                        <option value="{{ d.id }}">{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-mono text-zinc-300 mb-1">Portal Role *</label>
+                <select name="portal_role" class="cyber-input w-full !text-xs">
+                    <option value="division_member">Division Member (Scoped to Division Projects/Events)</option>
+                    <option value="application_reviewer">Application Reviewer (Candidate Reviews &amp; Interviews)</option>
+                    <option value="content_contributor">Content Contributor (Memories &amp; Updates)</option>
+                    <option value="core_team_lead">Core Team Lead (Lead Management &amp; Review)</option>
+                    <option value="super_admin">Super Admin / Founder (Full System Clearances)</option>
+                </select>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2.5">
+                <span class="block text-[10px] font-mono uppercase tracking-wider text-neon-green font-bold">Onboarding Method</span>
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-zinc-200">
+                    <input type="radio" name="invite_mode" value="reset_link" checked class="mt-0.5 accent-emerald-400">
+                    <span>
+                        <strong>Send password-setup link</strong>
+                        <span class="block text-[11px] text-zinc-400">Recommended. Emails a secure one-time link so they choose their own password.</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-zinc-200">
+                    <input type="radio" name="invite_mode" value="temp_password" class="mt-0.5 accent-emerald-400">
+                    <span>
+                        <strong>Generate temporary password</strong>
+                        <span class="block text-[11px] text-zinc-400">Creates a random password and forces a change on first login.</span>
+                    </span>
+                </label>
+            </div>
+
+            <label class="flex items-center gap-2.5 cursor-pointer text-xs text-zinc-300 font-mono">
+                <input type="checkbox" name="send_invite_email" checked class="rounded accent-emerald-400">
+                <span>Send invitation email immediately</span>
+            </label>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-invite-team-account')" class="pill-btn-subtle !text-xs !py-2 !px-4">Cancel</button>
+                <button type="submit" class="pill-btn-glow !text-xs !py-2 !px-5">Create Account &amp; Send Invite →</button>
             </div>
         </form>
     </div>

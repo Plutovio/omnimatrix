@@ -1,0 +1,17 @@
+Welcome to the Omnimatrix Team Portal, {{ display_name }}!
+
+An administrator has created an invite-only team account for you with the role: {{ role_label }}.
+
+Username: {{ username }}
+Email: {{ email }}
+{% if invite_mode == 'temp_password' and temp_password %}
+Temporary Password: {{ temp_password }}
+(You will be asked to change this password on your first login.)
+
+Sign in here: {{ login_url }}
+{% else %}
+Set your password using this link:
+{{ set_password_url }}
+{% endif %}
+
+If you did not expect this invitation, please ignore this email or contact the club administrators.

@@ -1,5 +1,11 @@
 from django.contrib import admin
-from .models import AboutOmnimatrix, Division, TeamMember, CommunityUpdate, SkillTrack, SkillLevel
+from .models import AboutOmnimatrix, Division, TeamMember, CommunityUpdate, SkillTrack, SkillLevel, SkillResource
+
+
+class SkillResourceInline(admin.TabularInline):
+    model = SkillResource
+    extra = 2
+    fields = ['title', 'url', 'resource_type', 'description', 'order']
 
 
 class SkillLevelInline(admin.TabularInline):
@@ -10,8 +16,8 @@ class SkillLevelInline(admin.TabularInline):
 
 @admin.register(SkillTrack)
 class SkillTrackAdmin(admin.ModelAdmin):
-    list_display = ['name', 'slug', 'order']
-    list_editable = ['order']
+    list_display = ['name', 'slug', 'skill_key', 'order']
+    list_editable = ['order', 'skill_key']
     prepopulated_fields = {'slug': ('name',)}
     inlines = [SkillLevelInline]
 
@@ -22,6 +28,15 @@ class SkillLevelAdmin(admin.ModelAdmin):
     list_editable = ['order']
     list_filter = ['track', 'level']
     search_fields = ['title', 'description', 'topics']
+    inlines = [SkillResourceInline]
+
+
+@admin.register(SkillResource)
+class SkillResourceAdmin(admin.ModelAdmin):
+    list_display = ['title', 'level', 'resource_type', 'order']
+    list_editable = ['order']
+    list_filter = ['resource_type', 'level__track', 'level__level']
+    search_fields = ['title', 'description', 'url']
 
 
 

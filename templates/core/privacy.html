@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}Privacy Policy | OMNIMATRIX{% endblock %}
+{% block content %}
+<div class="max-w-[920px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <div class="text-center mb-12">
+        <div class="font-mono text-xs tracking-[0.28em] text-neon-green uppercase mb-2">// DATA & PRIVACY</div>
+        <h1 class="font-display text-4xl sm:text-5xl font-black text-white">
+            Privacy <span class="neon-gradient-text">Policy</span>
+        </h1>
+        <p class="text-sm text-matrix-muted max-w-2xl mx-auto mt-3 leading-relaxed">
+            How Omnimatrix collects, uses, stores, and protects information submitted through our Join and Idea forms.
+        </p>
+        <p class="text-[11px] font-mono text-matrix-subtle mt-3">Last updated: {% now "F Y" %}</p>
+    </div>
+
+    <div class="glass-panel p-8 sm:p-12 space-y-10 text-sm text-zinc-300 leading-relaxed">
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">01.</span> Information We Collect
+            </h2>
+            <p class="mb-4">We only collect the information you actively submit through our forms:</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-black/40 border border-white/10">
+                    <h3 class="font-mono text-xs uppercase tracking-wider text-neon-green font-bold mb-2">Join the Matrix Form</h3>
+                    <ul class="list-disc list-inside space-y-1.5 text-xs text-zinc-300">
+                        <li>Full name and email address</li>
+                        <li>Academic year and branch (including custom branch if "Other")</li>
+                        <li>Statement on why you want to join</li>
+                        <li>Optional skills, interests, and comfort levels</li>
+                        <li>Timestamp of your privacy consent</li>
+                    </ul>
+                </div>
+                <div class="p-4 rounded-xl bg-black/40 border border-white/10">
+                    <h3 class="font-mono text-xs uppercase tracking-wider text-neon-green font-bold mb-2">Submit an Idea Form</h3>
+                    <ul class="list-disc list-inside space-y-1.5 text-xs text-zinc-300">
+                        <li>Full name and email address</li>
+                        <li>Academic year and branch (including custom branch if "Other")</li>
+                        <li>Selected domain track</li>
+                        <li>Idea title and description</li>
+                        <li>Submission timestamp</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="text-xs text-matrix-muted mt-3">
+                We also use basic anti-spam protections (a hidden honeypot field and temporary IP-based rate limiting in memory) to keep our forms free from automated abuse.
+            </p>
+        </section>
+
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">02.</span> Why We Collect It
+            </h2>
+            <ul class="list-disc list-inside space-y-2 text-zinc-300">
+                <li><strong class="text-white">Applications:</strong> To review your membership application, verify your email address, schedule interviews, communicate status updates, and assign accepted members to appropriate study tracks or divisions.</li>
+                <li><strong class="text-white">Idea Submissions:</strong> To acknowledge receipt of your pitch, evaluate technical feasibility, follow up with you, and (if accepted) feature the concept on the club's Ideas Roadmap.</li>
+                <li><strong class="text-white">Operations & Security:</strong> To prevent duplicate applications, block spam submissions, and maintain club records.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">03.</span> Who Can See Your Information
+            </h2>
+            <p class="mb-3">
+                Your form submissions are <strong class="text-white">never sold, rented, or shared with third-party advertisers</strong>. Access is strictly limited to:
+            </p>
+            <ul class="list-disc list-inside space-y-2 text-zinc-300">
+                <li>Authorized Omnimatrix club administrators, core team leads, and designated application/idea reviewers.</li>
+                <li>Internal reviewer notes are kept strictly private and are never included in emails sent to applicants or published publicly.</li>
+                <li>Essential hosting and transactional email infrastructure providers used to run this site and deliver confirmation or status emails (such as SMTP delivery services).</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">04.</span> Data Retention
+            </h2>
+            <p>
+                Membership application data is retained for up to <strong class="text-white">{{ retention_days }} days</strong> (unless you request earlier deletion or join as an active club member), after which personally identifiable details may be anonymized or deleted. Idea submissions are kept while under review or while linked to an active roadmap project.
+            </p>
+        </section>
+
+        <section>
+            <h2 class="font-display text-xl font-bold text-white mb-3 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">05.</span> Your Rights & Choices
+            </h2>
+            <p>
+                You may request to access, update, or delete the personal information you submitted through the Join or Idea forms at any time by contacting our team using the email below. You can also opt out of non-essential club emails using the unsubscribe link included in those messages.
+            </p>
+        </section>
+
+        <section class="p-5 rounded-xl bg-emerald-950/25 border border-neon-green/25">
+            <h2 class="font-display text-lg font-bold text-white mb-2 flex items-center gap-2">
+                <span class="text-neon-green font-mono text-sm">06.</span> Contact Us
+            </h2>
+            <p class="text-xs text-zinc-300">
+                For privacy questions, data correction, or deletion requests, please contact the Omnimatrix core team at:
+            </p>
+            <p class="mt-2 font-mono text-sm text-neon-green">
+                <a href="mailto:{{ contact_email }}" class="hover:underline">{{ contact_email }}</a>
+            </p>
+            <p class="mt-1 text-[11px] font-mono text-matrix-subtle">
+                (Placeholder contact address — update this in Site Configuration in the Admin Portal.)
+            </p>
+        </section>
+
+        <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+            <a href="/terms/" class="text-neon-green hover:underline">View Terms of Use →</a>
+            <a href="/apply/" class="text-zinc-400 hover:text-white">Back to Join Form</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

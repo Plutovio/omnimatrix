@@ -20,6 +20,7 @@ from django.core.signing import TimestampSigner
 
 from .models import MemberProfile, LoginAttempt, ActivityLog, EmailLog, EmailSuppression
 from .forms import LoginForm, ForcePasswordChangeForm, ProfileUpdateForm
+from core.utils import get_client_ip
 from applications.models import Application
 from projects.models import Project
 from ideas.models import Idea
@@ -27,14 +28,6 @@ from events.models import Event
 from community.models import TeamMember
 
 logger = logging.getLogger(__name__)
-
-
-def get_client_ip(request):
-    if getattr(settings, 'USE_X_FORWARDED_FOR', False):
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            return x_forwarded_for.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '0.0.0.0')
 
 
 def is_locked_out(ip, username):
@@ -219,8 +212,7 @@ def otp_setup_view(request):
         else:
             messages.error(request, 'Invalid verification code. Please check the code in your authenticator app.')
 
-    # Convert binary key to hex or base32 for manual entry
-    import base64
+    # Convert binary key to base32 for manual entry
     manual_secret = base64.b32encode(device.bin_key).decode('utf-8')
 
     return render(request, 'accounts/otp_setup.html', {
@@ -248,20 +240,78 @@ def profile_redirect(request):
 
 @login_required
 def dashboard(request):
+    from django.db.models import Q
+    from community.models import CommunityUpdate
+    from .admin_portal import is_authorized_staff
+
     profile = None
     try:
         profile = request.user.member_profile
     except MemberProfile.DoesNotExist:
         pass
 
+    can_access_admin = is_authorized_staff(request.user)
+    is_admin = request.user.is_superuser or (profile and profile.is_admin_role)
+    is_lead = bool(profile and profile.is_division_lead_role)
+    my_division = profile.division if profile else None
+
+    if my_division and not is_admin:
+        my_projects = Project.objects.filter(
+            Q(division__iexact=my_division.name) | Q(category__name__iexact=my_division.name)
+        ).select_related('category')[:6]
+        division_members = TeamMember.objects.filter(division=my_division, is_active=True).order_by('order', 'name')
+        division_leads = division_members.filter(role__in=['lead', 'founder'])
+        my_apps_count = Application.objects.filter(assigned_division=my_division, status='new').count() if is_lead else 0
+    elif is_admin:
+        my_projects = Project.objects.select_related('category')[:6]
+        division_members = TeamMember.objects.filter(division=my_division, is_active=True) if my_division else TeamMember.objects.none()
+        division_leads = division_members.filter(role__in=['lead', 'founder']) if my_division else TeamMember.objects.none()
+        my_apps_count = Application.objects.filter(status='new').count()
+    else:
+        my_projects = Project.objects.none()
+        division_members = TeamMember.objects.none()
+        division_leads = TeamMember.objects.none()
+        my_apps_count = 0
+
+    today = timezone.now().date()
+    upcoming_events = Event.objects.filter(date__gte=today).order_by('date')[:5]
+    if not upcoming_events:
+        upcoming_events = Event.objects.filter(status='upcoming').order_by('date')[:5]
+    announcements = CommunityUpdate.objects.filter(is_active=True).order_by('-date')[:5]
     recent_logs = ActivityLog.objects.filter(user=request.user)[:10]
+
+    # Role-scoped queries for dashboard
+    from queries.models import Query as ClubQuery
+    if is_admin or is_lead:
+        dashboard_queries = ClubQuery.objects.filter(status__in=['new', 'in_progress']).select_related('assigned_to')[:5]
+        unanswered_queries_count = ClubQuery.objects.filter(status__in=['new', 'in_progress']).count()
+    elif profile and profile.team_member:
+        dashboard_queries = ClubQuery.objects.filter(assigned_to=profile.team_member).order_by('-created_at')[:5]
+        unanswered_queries_count = ClubQuery.objects.filter(
+            assigned_to=profile.team_member, status__in=['new', 'in_progress']
+        ).count()
+    else:
+        dashboard_queries = ClubQuery.objects.none()
+        unanswered_queries_count = 0
 
     context = {
         'profile': profile,
-        'project_count': Project.objects.count(),
+        'role_label': profile.canonical_role if profile else ('Admin' if request.user.is_superuser else 'Member'),
+        'can_access_admin': can_access_admin,
+        'is_admin': is_admin,
+        'is_lead': is_lead,
+        'my_division': my_division,
+        'division_members': division_members,
+        'division_leads': division_leads,
+        'my_projects': my_projects,
+        'upcoming_events': upcoming_events,
+        'announcements': announcements,
+        'dashboard_queries': dashboard_queries,
+        'unanswered_queries_count': unanswered_queries_count,
+        'project_count': Project.objects.count() if is_admin else my_projects.count(),
         'idea_count': Idea.objects.filter(is_active=True).count(),
         'event_count': Event.objects.count(),
-        'application_count': Application.objects.filter(status='new').count(),
+        'application_count': my_apps_count,
         'recent_activity': recent_logs,
         'recent_logs': recent_logs,
     }
@@ -316,7 +366,11 @@ def brevo_webhook(request):
     hard_bounce, soft_bounce, blocked, spam, complaint, unsubscribed.
     Protected by shared secret via header or query parameter compared with hmac.compare_digest.
     """
-    configured_secret = getattr(settings, 'BREVO_WEBHOOK_SECRET', '')
+    configured_secret = (getattr(settings, 'BREVO_WEBHOOK_SECRET', '') or '').strip()
+    if not configured_secret:
+        logger.error("BREVO_WEBHOOK_SECRET is not configured; rejecting webhook request (fail closed).")
+        return HttpResponseForbidden("Forbidden: Webhook secret not configured.")
+
     provided_secret = (
         request.headers.get('X-Brevo-Webhook-Secret') or
         request.headers.get('X-Webhook-Token') or
@@ -325,7 +379,7 @@ def brevo_webhook(request):
         ''
     )
 
-    if not configured_secret or not hmac.compare_digest(provided_secret, configured_secret):
+    if not hmac.compare_digest(provided_secret, configured_secret):
         logger.warning(f"Rejected unauthorized Brevo webhook call from {get_client_ip(request)}")
         return HttpResponseForbidden("Forbidden: Invalid webhook secret.")
 

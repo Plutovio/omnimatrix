@@ -7,15 +7,43 @@ from community.models import Division
 from core.services import send_templated_email
 
 
+from django.core.paginator import Paginator
+
+
 def event_list(request):
-    events = Event.objects.select_related('event_type').prefetch_related('announcements', 'photos')
+    events_qs = Event.objects.select_related('event_type').prefetch_related('announcements', 'photos')
     status_filter = request.GET.get('status', '')
     event_type = request.GET.get('type', '')
+    level_filter = request.GET.get('level', '')
+    track_filter = request.GET.get('track', '')
+    month_filter = request.GET.get('month', '').strip()
+
+    # Build dynamic month choices from real Event.date values (YYYY-MM)
+    month_dates = Event.objects.dates('date', 'month', order='ASC')
+    month_choices = [
+        (d.strftime('%Y-%m'), d.strftime('%B %Y'))
+        for d in month_dates
+    ]
 
     if status_filter:
-        events = events.filter(status=status_filter)
+        events_qs = events_qs.filter(status=status_filter)
     if event_type:
-        events = events.filter(event_type__slug=event_type)
+        events_qs = events_qs.filter(event_type__slug=event_type)
+    if month_filter:
+        # Support YYYY-MM format (dynamic) or month name fallback
+        if '-' in month_filter and len(month_filter) == 7:
+            try:
+                y_str, m_str = month_filter.split('-', 1)
+                events_qs = events_qs.filter(date__year=int(y_str), date__month=int(m_str))
+            except ValueError:
+                pass
+        else:
+            events_qs = events_qs.filter(date__month__isnull=False)
+
+    paginator = Paginator(events_qs, 6)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    params = request.GET.copy()
+    params.pop('page', None)
 
     upcoming = Event.objects.filter(status='upcoming').order_by('date')
     ongoing = Event.objects.filter(status='ongoing').order_by('date')
@@ -24,21 +52,21 @@ def event_list(request):
 
     # Competitions section & filters
     competitions = Competition.objects.select_related('track', 'team_lead', 'linked_project').prefetch_related('team_roster__member')
-    level_filter = request.GET.get('level', '')
-    track_filter = request.GET.get('track', '')
-    month_filter = request.GET.get('month', '')
-
     if level_filter:
         competitions = competitions.filter(level=level_filter)
     if track_filter:
         competitions = competitions.filter(track__slug=track_filter)
     if month_filter:
-        competitions = competitions.filter(month_window__icontains=month_filter)
+        label_match = dict(month_choices).get(month_filter, month_filter)
+        month_name = label_match.split()[0] if label_match else month_filter
+        competitions = competitions.filter(month_window__icontains=month_name)
 
     divisions = Division.objects.all()
 
     context = {
-        'events': events,
+        'events': page_obj,
+        'page_obj': page_obj,
+        'query_string': params.urlencode(),
         'upcoming': upcoming,
         'ongoing': ongoing,
         'completed': completed,
@@ -49,6 +77,7 @@ def event_list(request):
         'level_filter': level_filter,
         'track_filter': track_filter,
         'month_filter': month_filter,
+        'month_choices': month_choices,
     }
     return render(request, 'events/list.html', context)
 

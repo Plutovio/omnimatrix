@@ -8,12 +8,18 @@
         <p class="text-dark-text text-xl">Our living roadmap — ideas being explored, problems being solved, and futures being built.</p>
     </div>
 
-    <!-- Filters -->
-    <div class="glass-card rounded-2xl p-6 mb-10 animate-on-scroll">
-        <form method="get" class="flex flex-wrap gap-4 items-end">
+    <!-- Filters (Collapsible on Mobile) -->
+    <div class="glass-card rounded-2xl p-4 sm:p-6 mb-10 animate-on-scroll">
+        <button type="button" aria-expanded="false" aria-controls="ideas-filters-form"
+            onclick="const f=document.getElementById('ideas-filters-form'); const h=f.classList.toggle('hidden'); this.setAttribute('aria-expanded', String(!h));"
+            class="md:hidden w-full min-h-[44px] flex items-center justify-between px-2 text-xs font-mono text-neon-green uppercase tracking-wider font-semibold">
+            <span>Filters {% if selected_type or selected_stage %}(Active){% endif %}</span>
+            <span>▼</span>
+        </button>
+        <form id="ideas-filters-form" method="get" class="hidden md:flex flex-col md:flex-row flex-wrap gap-4 items-stretch md:items-end mt-3 md:mt-0">
             <div>
-                <label class="block text-xs font-mono text-dark-text mb-2">TYPE</label>
-                <select name="type" class="px-4 py-2 rounded-lg text-sm border border-dark-border focus:border-neon-green focus:outline-none" style="background:#0a0a0f">
+                <label for="id_idea_filter_type" class="block text-xs font-mono text-dark-text mb-2">TYPE</label>
+                <select id="id_idea_filter_type" name="type" class="w-full md:w-auto min-h-[44px] px-4 py-2 rounded-lg text-base md:text-sm border border-dark-border focus:border-neon-green focus:outline-none" style="background:#0a0a0f">
                     <option value="">All Types</option>
                     {% for t in types %}
                     <option value="{{ t.slug }}" {% if selected_type == t.slug %}selected{% endif %}>{{ t.name }}</option>
@@ -21,16 +27,18 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-mono text-dark-text mb-2">STAGE</label>
-                <select name="stage" class="px-4 py-2 rounded-lg text-sm border border-dark-border focus:border-neon-green focus:outline-none" style="background:#0a0a0f">
+                <label for="id_idea_filter_stage" class="block text-xs font-mono text-dark-text mb-2">STAGE</label>
+                <select id="id_idea_filter_stage" name="stage" class="w-full md:w-auto min-h-[44px] px-4 py-2 rounded-lg text-base md:text-sm border border-dark-border focus:border-neon-green focus:outline-none" style="background:#0a0a0f">
                     <option value="">All Stages</option>
                     {% for val, label in stage_choices %}
                     <option value="{{ val }}" {% if selected_stage == val %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <button type="submit" class="btn-neon text-sm px-6 py-2">Filter</button>
-            {% if selected_type or selected_stage %}<a href="/ideas/" class="btn-outline text-sm px-4 py-2">Clear</a>{% endif %}
+            <div class="flex gap-2">
+                <button type="submit" class="btn-neon flex-1 md:flex-none min-h-[44px] text-sm px-6 py-2">Apply</button>
+                {% if selected_type or selected_stage %}<a href="/ideas/" class="btn-outline flex-1 md:flex-none min-h-[44px] text-sm px-4 py-2">Clear</a>{% endif %}
+            </div>
         </form>
     </div>
 
@@ -89,11 +97,17 @@
             {% endif %}
         </a>
         {% empty %}
-        <div class="col-span-3 text-center py-20">
-            <div class="text-6xl mb-4">💡</div>
-            <p class="text-dark-text text-xl">No ideas matching your filters. <a href="/ideas/" class="neon-text-green">Clear filters</a></p>
+        <div class="col-span-full glass-panel p-16 text-center space-y-3">
+            <div class="text-5xl">💡</div>
+            <h3 class="font-display text-xl font-bold text-white">No ideas found</h3>
+            <p class="text-matrix-muted font-mono text-xs">No roadmap ideas match your filters right now.</p>
+            <div class="flex justify-center gap-3 pt-2">
+                {% if selected_type or selected_stage %}<a href="/ideas/" class="pill-btn-subtle !text-xs !py-2 !px-5">Clear Filters</a>{% endif %}
+                <a href="/ideas/submit/" class="pill-btn-glow !text-xs !py-2 !px-5">Submit an Idea →</a>
+            </div>
         </div>
         {% endfor %}
     </div>
+    {% include 'includes/pagination.html' %}
 </div>
 {% endblock %}

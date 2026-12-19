@@ -5,9 +5,10 @@ from django.utils import timezone
 
 class MemberProfile(models.Model):
     ROLE_CHOICES = [
-        ('super_admin', 'Super Admin / Founder'),
-        ('core_team_lead', 'Core Team Lead'),
-        ('division_member', 'Division Member'),
+        ('super_admin', 'Admin (Super Admin)'),
+        ('core_team_lead', 'Admin (Core Team Lead)'),
+        ('division_lead', 'Division Lead'),
+        ('division_member', 'Member'),
         ('content_contributor', 'Content Contributor'),
         ('application_reviewer', 'Application Reviewer'),
     ]
@@ -32,6 +33,26 @@ class MemberProfile(models.Model):
 
     def get_division_name(self):
         return self.division.name if self.division else 'General'
+
+    @property
+    def is_admin_role(self):
+        return bool(self.user.is_superuser or self.role in ('super_admin', 'core_team_lead'))
+
+    @property
+    def is_division_lead_role(self):
+        return self.role == 'division_lead'
+
+    @property
+    def is_member_only(self):
+        return not self.is_admin_role and not self.is_division_lead_role and self.role == 'division_member'
+
+    @property
+    def canonical_role(self):
+        if self.is_admin_role:
+            return 'Admin'
+        if self.is_division_lead_role:
+            return 'Division Lead'
+        return 'Member'
 
 
 class LoginAttempt(models.Model):

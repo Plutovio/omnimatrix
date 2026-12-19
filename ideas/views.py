@@ -5,22 +5,33 @@ from django.utils.text import slugify
 from .models import Idea, IdeaType, IdeaSubmission
 from .forms import IdeaSubmissionForm
 from core.services import send_templated_email
+from core.utils import is_rate_limited
 from accounts.models import ActivityLog
 
 
+from django.core.paginator import Paginator
+
+
 def idea_list(request):
-    ideas = Idea.objects.filter(is_active=True).select_related('idea_type', 'linked_project')
+    ideas_qs = Idea.objects.filter(is_active=True).select_related('idea_type', 'linked_project')
     types = IdeaType.objects.all()
     idea_type = request.GET.get('type', '')
     stage = request.GET.get('stage', '')
 
     if idea_type:
-        ideas = ideas.filter(idea_type__slug=idea_type)
+        ideas_qs = ideas_qs.filter(idea_type__slug=idea_type)
     if stage:
-        ideas = ideas.filter(stage=stage)
+        ideas_qs = ideas_qs.filter(stage=stage)
+
+    paginator = Paginator(ideas_qs, 9)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    params = request.GET.copy()
+    params.pop('page', None)
 
     context = {
-        'ideas': ideas,
+        'ideas': page_obj,
+        'page_obj': page_obj,
+        'query_string': params.urlencode(),
         'types': types,
         'selected_type': idea_type,
         'selected_stage': stage,
@@ -36,17 +47,29 @@ def idea_detail(request, slug):
 
 
 def submit_idea(request):
-    """Public idea submission portal with honeypot and confirmation email."""
+    """Public idea submission portal with honeypot, rate limiting, and confirmation email."""
     if request.method == 'POST':
         # Honeypot check
         if request.POST.get('website'):
             return redirect('ideas:submission_success')
 
+        # Rate limit check (max 5 submissions per 10 minutes per IP)
+        if is_rate_limited(request, scope='idea_submit', limit=5, window_seconds=600):
+            form = IdeaSubmissionForm(request.POST)
+            return render(request, 'ideas/submit_idea.html', {
+                'form': form,
+                'error': 'Too many submissions from your network. Please wait a few minutes and try again.',
+                'track_choices': IdeaSubmission.TRACK_CHOICES,
+                'year_choices': IdeaSubmission.YEAR_CHOICES,
+                'branch_choices': IdeaSubmission.BRANCH_CHOICES,
+                'form_data': request.POST,
+            }, status=429)
+
         form = IdeaSubmissionForm(request.POST)
         if form.is_valid():
             submission = form.save()
 
-            # Send confirmation email
+            # Send acknowledgement email
             send_templated_email(
                 recipient=submission.email,
                 subject=f"Idea Received: {submission.title} - Omnimatrix",
@@ -56,9 +79,10 @@ def submit_idea(request):
                 dedup_key=f'idea_submitted_{submission.id}',
             )
 
+            request.session['idea_submitted_email'] = submission.email
             return redirect('ideas:submission_success')
         else:
-            messages.error(request, 'Please complete all required fields with valid options.')
+            messages.error(request, 'Please correct the highlighted errors below.')
             return render(request, 'ideas/submit_idea.html', {
                 'form': form,
                 'track_choices': IdeaSubmission.TRACK_CHOICES,
@@ -76,7 +100,8 @@ def submit_idea(request):
 
 
 def submission_success(request):
-    return render(request, 'ideas/submission_success.html')
+    email = request.session.pop('idea_submitted_email', None)
+    return render(request, 'ideas/submission_success.html', {'email': email})
 
 
 @login_required

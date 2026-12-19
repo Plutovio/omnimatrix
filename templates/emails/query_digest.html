@@ -1,0 +1,17 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}Daily Query Digest{% endblock %}
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #fbbf24; text-transform: uppercase; margin-bottom: 8px;">&gt; DAILY DIGEST</p>
+<h2 style="font-size: 20px; color: #ffffff; margin-top: 0;">{{ count }} Unanswered Query/Queries Older Than {{ hours }}h</h2>
+<div style="margin: 20px 0;">
+    {% for q in queries %}
+    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(251,191,36,0.25); border-radius: 8px; padding: 12px; margin-bottom: 10px;">
+        <p style="margin: 0; color: #ffffff;"><strong>{{ q.reference_id }}</strong> — {{ q.subject }}</p>
+        <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">{{ q.get_category_display }} · {{ q.get_status_display }} · From {{ q.name }} ({{ q.created_at|date:"M d, Y" }})</p>
+    </div>
+    {% endfor %}
+</div>
+<p style="text-align: center;">
+    <a href="{{ site_url }}/admin-portal/?tab=queries" class="cta-btn">Review Queries →</a>
+</p>
+{% endblock %}

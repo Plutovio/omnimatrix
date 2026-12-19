@@ -1,0 +1,15 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}Query Received [{{ query.reference_id }}]{% endblock %}
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #19f58b; text-transform: uppercase; margin-bottom: 8px;">&gt; QUERY RECEIVED</p>
+<h2 style="font-size: 22px; color: #ffffff; margin-top: 0;">Hello {{ query.first_name }},</h2>
+<p>Thanks for reaching out to <strong>Omnimatrix</strong>! We've logged your query and our team will get back to you shortly.</p>
+<div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(25,245,139,0.25); border-radius: 8px; padding: 16px; margin: 20px 0;">
+    <p style="margin: 4px 0;"><strong>Reference ID:</strong> <span style="font-family: monospace; color: #19f58b;">{{ query.reference_id }}</span></p>
+    <p style="margin: 4px 0;"><strong>Category:</strong> {{ query.get_category_display }}</p>
+    <p style="margin: 4px 0;"><strong>Subject:</strong> {{ query.subject }}</p>
+    <p style="margin: 8px 0 4px 0;"><strong>Your Message:</strong></p>
+    <p style="margin: 0; color: #cbd5e1; font-size: 13px;">{{ query.message }}</p>
+</div>
+<p style="font-size: 13px; color: #94a3b8;">Keep your reference ID handy for any follow-up.<br><strong style="color: #f1f5f9;">Omnimatrix Team</strong></p>
+{% endblock %}

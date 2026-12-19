@@ -1,12 +1,104 @@
-{% extends 'base.html' %}
-{% block title %}500 - Server Error | Omnimatrix{% endblock %}
-{% block content %}
-<div class="min-h-[75vh] flex items-center justify-center px-4">
-    <div class="text-center max-w-lg glass-card p-10 md:p-14 rounded-3xl border border-red-500/40">
-        <div class="font-mono text-8xl font-black mb-4 tracking-tighter text-red-500">500</div>
-        <h1 class="text-3xl font-bold mb-4 text-white">System Malfunction</h1>
-        <p class="text-dark-text mb-8 text-sm leading-relaxed">An internal server anomaly occurred. Our engineers and automated monitoring have been notified.</p>
-        <a href="/" class="btn-neon px-8 py-3 text-sm inline-block">Return to Safe Haven →</a>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#060b09">
+    <title>500 — Server Error | OMNIMATRIX</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            background-color: #060b09;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(25, 245, 139, 0.10) 0%, transparent 60%),
+                linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 100% 100%, 36px 36px, 36px 36px;
+            color: #ffffff;
+            font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .panel {
+            max-width: 520px;
+            width: 100%;
+            text-align: center;
+            background: rgba(8, 16, 13, 0.85);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            border-radius: 16px;
+            padding: 48px 36px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+        }
+        .eyebrow {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            letter-spacing: 0.25em;
+            color: #f87171;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+        .code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 84px;
+            font-weight: 900;
+            line-height: 1;
+            color: #ef4444;
+            margin-bottom: 16px;
+        }
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        p {
+            font-size: 14px;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.65);
+            margin-bottom: 32px;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+        .btn-primary {
+            background: #19f58b;
+            color: #060b09;
+            font-weight: 700;
+            font-size: 14px;
+            padding: 12px 28px;
+            border-radius: 12px;
+            text-decoration: none;
+            box-shadow: 0 0 24px rgba(25, 245, 139, 0.35);
+        }
+        .btn-secondary {
+            background: rgba(8, 16, 13, 0.65);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 14px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <div class="eyebrow">// ERROR_CODE: 500</div>
+        <div class="code">500</div>
+        <h1>System Malfunction</h1>
+        <p>
+            Something went wrong on our end. Please try again in a moment or return to the homepage while our team looks into it.
+        </p>
+        <div class="actions">
+            <a href="/" class="btn-primary">Return Home →</a>
+            <a href="javascript:location.reload()" class="btn-secondary">Try Again</a>
+        </div>
     </div>
-</div>
-{% endblock %}
+</body>
+</html>

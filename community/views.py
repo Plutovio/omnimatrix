@@ -1,11 +1,23 @@
 from django.shortcuts import render, get_object_or_404
-from .models import AboutOmnimatrix, Division, TeamMember, CommunityUpdate, SkillTrack, SkillLevel
+from django.db.models import Q
+from .models import AboutOmnimatrix, Division, TeamMember, CommunityUpdate, SkillTrack
 
 
 def community(request):
     about = AboutOmnimatrix.get_solo()
-    divisions = Division.objects.prefetch_related('members').filter(members__is_active=True).distinct()
-    # Also get founders/leads without division grouping first
+    all_divisions = Division.objects.prefetch_related('members').order_by('order', 'name')
+    division_cards = []
+    for div in all_divisions:
+        active_members = [m for m in div.members.all() if m.is_active]
+        leads = [m for m in active_members if m.role in ('lead', 'founder')]
+        members = [m for m in active_members if m.role not in ('lead', 'founder')]
+        division_cards.append({
+            'division': div,
+            'leads': leads,
+            'members': members,
+            'total_count': len(active_members),
+        })
+
     founders = TeamMember.objects.filter(role='founder', is_active=True)
     leads = TeamMember.objects.filter(role='lead', is_active=True)
     update_type = request.GET.get('type', '')
@@ -14,7 +26,8 @@ def community(request):
         updates = updates.filter(update_type=update_type)
     context = {
         'about': about,
-        'divisions': divisions,
+        'divisions': all_divisions,
+        'division_cards': division_cards,
         'founders': founders,
         'leads': leads,
         'updates': updates,
@@ -30,6 +43,19 @@ def update_detail(request, slug):
 
 
 def skill_tracks(request):
-    tracks = SkillTrack.objects.prefetch_related('levels').all()
-    return render(request, 'community/skill_tracks.html', {'tracks': tracks})
+    tracks = list(SkillTrack.objects.prefetch_related('levels__resources').all())
+    requested = request.GET.get('track', '').strip().lower()
+    active_track_id = None
+    if requested:
+        for t in tracks:
+            if (t.skill_key and t.skill_key.lower() == requested) or t.slug.lower() == requested:
+                active_track_id = t.id
+                break
+    if active_track_id is None and tracks:
+        active_track_id = tracks[0].id
 
+    return render(request, 'community/skill_tracks.html', {
+        'tracks': tracks,
+        'active_track_id': active_track_id,
+        'requested_track': requested,
+    })

@@ -1,0 +1,14 @@
+Hello {{ query.first_name }},
+
+Thanks for reaching out to Omnimatrix! Your query has been received.
+
+Reference ID: {{ query.reference_id }}
+Category: {{ query.get_category_display }}
+Subject: {{ query.subject }}
+
+Your Message:
+{{ query.message }}
+
+Our team will reply to this email address shortly.
+
+— Omnimatrix Team

@@ -8,12 +8,18 @@
         <p class="text-dark-text text-xl">Preserving our builds, hackathons, team moments, and journey across the years.</p>
     </div>
 
-    <!-- Filters -->
-    <div class="glass-card rounded-2xl p-6 mb-10 animate-on-scroll">
-        <form method="get" class="flex flex-wrap gap-4 items-end">
+    <!-- Filters (Collapsible on Mobile) -->
+    <div class="glass-card rounded-2xl p-4 sm:p-6 mb-10 animate-on-scroll">
+        <button type="button" aria-expanded="false" aria-controls="memories-filters-form"
+            onclick="const f=document.getElementById('memories-filters-form'); const h=f.classList.toggle('hidden'); this.setAttribute('aria-expanded', String(!h));"
+            class="md:hidden w-full min-h-[44px] flex items-center justify-between px-2 text-xs font-mono text-neon-green uppercase tracking-wider font-semibold">
+            <span>Filters {% if selected_category or selected_year %}(Active){% endif %}</span>
+            <span>▼</span>
+        </button>
+        <form id="memories-filters-form" method="get" class="hidden md:flex flex-col md:flex-row flex-wrap gap-4 items-stretch md:items-end mt-3 md:mt-0">
             <div>
-                <label class="block text-xs font-mono text-dark-text mb-2">CATEGORY</label>
-                <select name="category" class="px-4 py-2 rounded-lg text-sm border border-dark-border" style="background:#0a0a0f">
+                <label for="id_mem_cat" class="block text-xs font-mono text-dark-text mb-2">CATEGORY</label>
+                <select id="id_mem_cat" name="category" class="w-full md:w-auto min-h-[44px] px-4 py-2 rounded-lg text-base md:text-sm border border-dark-border" style="background:#0a0a0f">
                     <option value="">All Categories</option>
                     {% for val, label in categories %}
                     <option value="{{ val }}" {% if selected_category == val %}selected{% endif %}>{{ label }}</option>
@@ -21,16 +27,18 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-mono text-dark-text mb-2">YEAR</label>
-                <select name="year" class="px-4 py-2 rounded-lg text-sm border border-dark-border" style="background:#0a0a0f">
+                <label for="id_mem_year" class="block text-xs font-mono text-dark-text mb-2">YEAR</label>
+                <select id="id_mem_year" name="year" class="w-full md:w-auto min-h-[44px] px-4 py-2 rounded-lg text-base md:text-sm border border-dark-border" style="background:#0a0a0f">
                     <option value="">All Years</option>
                     {% for y in years %}
                     <option value="{{ y }}" {% if selected_year == y|stringformat:'s' %}selected{% endif %}>{{ y }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <button type="submit" class="btn-neon text-sm px-6 py-2">Filter</button>
-            {% if selected_category or selected_year %}<a href="/memories/" class="btn-outline text-sm px-4 py-2">Clear</a>{% endif %}
+            <div class="flex gap-2">
+                <button type="submit" class="btn-neon flex-1 md:flex-none min-h-[44px] text-sm px-6 py-2">Apply</button>
+                {% if selected_category or selected_year %}<a href="/memories/" class="btn-outline flex-1 md:flex-none min-h-[44px] text-sm px-4 py-2">Clear</a>{% endif %}
+            </div>
         </form>
     </div>
 
@@ -63,12 +71,17 @@
             </div>
         </a>
         {% empty %}
-        <div class="col-span-3 text-center py-20">
-            <div class="text-6xl mb-4">📸</div>
-            <p class="text-dark-text text-xl">No albums match the selected filters.</p>
+        <div class="col-span-full glass-panel p-16 text-center space-y-3">
+            <div class="text-5xl">📸</div>
+            <h3 class="font-display text-xl font-bold text-white">No albums found</h3>
+            <p class="text-matrix-muted font-mono text-xs">No memory albums match your selected category or year.</p>
+            {% if selected_category or selected_year %}
+            <a href="/memories/" class="pill-btn-subtle !text-xs !py-2 !px-5 mt-2">Clear Filters</a>
+            {% endif %}
         </div>
         {% endfor %}
     </div>
+    {% include 'includes/pagination.html' %}
 
     <!-- Timeline of club's journey -->
     <div class="border-t border-dark-border pt-12">

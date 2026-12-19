@@ -1,0 +1,17 @@
+{% extends 'emails/base_email.html' %}
+{% block title %}New Query [{{ query.reference_id }}]{% endblock %}
+{% block content %}
+<p style="font-size: 11px; font-family: monospace; letter-spacing: 0.15em; color: #19f58b; text-transform: uppercase; margin-bottom: 8px;">&gt; NEW INCOMING QUERY</p>
+<h2 style="font-size: 20px; color: #ffffff; margin-top: 0;">{{ query.subject }}</h2>
+<div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(25,245,139,0.25); border-radius: 8px; padding: 16px; margin: 20px 0;">
+    <p style="margin: 4px 0;"><strong>Reference:</strong> {{ query.reference_id }}</p>
+    <p style="margin: 4px 0;"><strong>From:</strong> {{ query.name }} ({{ query.email }})</p>
+    <p style="margin: 4px 0;"><strong>Category:</strong> {{ query.get_category_display }}</p>
+    <p style="margin: 4px 0;"><strong>Public Opt-In:</strong> {{ query.is_public_requested|yesno:"Yes,No" }}</p>
+    <p style="margin: 8px 0 4px 0;"><strong>Message:</strong></p>
+    <p style="margin: 0; color: #cbd5e1; font-size: 13px;">{{ query.message }}</p>
+</div>
+<p style="text-align: center;">
+    <a href="{{ site_url }}/admin-portal/?tab=queries" class="cta-btn">Open Queries in Portal →</a>
+</p>
+{% endblock %}

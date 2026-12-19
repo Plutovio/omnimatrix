@@ -1,0 +1,11 @@
+New Query Received: {{ query.reference_id }}
+
+From: {{ query.name }} ({{ query.email }})
+Category: {{ query.get_category_display }}
+Subject: {{ query.subject }}
+Public Opt-In: {{ query.is_public_requested|yesno:"Yes,No" }}
+
+Message:
+{{ query.message }}
+
+Review in Admin Portal: {{ site_url }}/admin-portal/?tab=queries

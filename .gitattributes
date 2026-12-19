@@ -1,0 +1,9 @@
+# Never include local secrets, databases, backups, media, or tooling in archives
+.env export-ignore
+.env.local export-ignore
+db.sqlite3 export-ignore
+db.sqlite3-journal export-ignore
+backups/ export-ignore
+media/ export-ignore
+node_modules/ export-ignore
+.neon export-ignore

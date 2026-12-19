@@ -1,0 +1,5 @@
+Daily Digest: {{ count }} unanswered query/queries older than {{ hours }} hours:
+
+{% for q in queries %}- {{ q.reference_id }}: {{ q.subject }} ({{ q.get_category_display }}, {{ q.get_status_display }}, {{ q.created_at|date:"M d, Y" }})
+{% endfor %}
+Review in Admin Portal: {{ site_url }}/admin-portal/?tab=queries

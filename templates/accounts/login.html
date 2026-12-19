@@ -14,30 +14,30 @@
             <form method="post" novalidate>
                 {% csrf_token %}
                 <div class="mb-5">
-                    <label class="block text-sm font-semibold mb-2 text-white">Username or Email</label>
-                    <input type="text" name="username" autofocus required
-                        class="w-full px-4 py-3 rounded-xl border text-sm text-white focus:outline-none focus:border-neon-green transition-colors"
+                    <label for="id_login_username" class="block text-sm font-semibold mb-2 text-white">Username or Email</label>
+                    <input type="text" id="id_login_username" name="username" autocomplete="username" autocapitalize="none" required
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl border text-base sm:text-sm text-white focus:outline-none focus:border-neon-green transition-colors"
                         style="background:rgba(255,255,255,0.03); border-color:#1a2332"
-                        placeholder="Enter username">
+                        placeholder="Enter username or email">
                 </div>
 
                 <div class="mb-6">
-                    <label class="block text-sm font-semibold mb-2 text-white">Password</label>
-                    <input type="password" name="password" required
-                        class="w-full px-4 py-3 rounded-xl border text-sm text-white focus:outline-none focus:border-neon-green transition-colors"
+                    <label for="id_login_password" class="block text-sm font-semibold mb-2 text-white">Password</label>
+                    <input type="password" id="id_login_password" name="password" autocomplete="current-password" required
+                        class="w-full min-h-[48px] px-4 py-3 rounded-xl border text-base sm:text-sm text-white focus:outline-none focus:border-neon-green transition-colors"
                         style="background:rgba(255,255,255,0.03); border-color:#1a2332"
                         placeholder="••••••••">
                 </div>
 
-                <div class="flex items-center justify-between mb-6 text-xs">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" name="remember_me" class="rounded accent-neon-green">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6 text-xs">
+                    <label class="flex items-center gap-2.5 min-h-[44px] cursor-pointer">
+                        <input type="checkbox" name="remember_me" class="w-4 h-4 rounded accent-neon-green">
                         <span class="text-dark-text">Remember me for 30 days</span>
                     </label>
-                    <a href="/password-reset/" class="neon-text-green hover:underline">Forgot password?</a>
+                    <a href="/password-reset/" class="neon-text-green hover:underline min-h-[44px] inline-flex items-center">Forgot password?</a>
                 </div>
 
-                <button type="submit" class="btn-neon w-full py-3.5 font-bold text-sm tracking-wide">Log In to Matrix →</button>
+                <button type="submit" class="btn-neon w-full min-h-[48px] py-3.5 font-bold text-sm tracking-wide">Log In to Matrix →</button>
             </form>
         </div>
 

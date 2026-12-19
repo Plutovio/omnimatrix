@@ -1,0 +1,23 @@
+{% if page_obj.has_other_pages %}
+<nav aria-label="Pagination" class="mt-12 flex items-center justify-center gap-2 font-mono text-xs flex-wrap">
+    {% if page_obj.has_previous %}
+    <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}" class="pill-btn-subtle !py-2 !px-4 !text-xs">← Previous</a>
+    {% else %}
+    <span class="px-4 py-2 rounded-xl border border-white/10 text-zinc-600 cursor-not-allowed">← Previous</span>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+        <span class="px-3.5 py-2 rounded-xl bg-neon-green text-[#060b09] font-bold shadow-neon-sm">{{ num }}</span>
+        {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+        <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ num }}" class="px-3.5 py-2 rounded-xl border border-white/10 text-zinc-300 hover:border-neon-green/50 hover:text-neon-green transition-colors">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+    <a href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}" class="pill-btn-subtle !py-2 !px-4 !text-xs">Next →</a>
+    {% else %}
+    <span class="px-4 py-2 rounded-xl border border-white/10 text-zinc-600 cursor-not-allowed">Next →</span>
+    {% endif %}
+</nav>
+{% endif %}

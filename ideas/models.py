@@ -99,7 +99,7 @@ class IdeaSubmission(models.Model):
         ('new', 'New'),
         ('under_review', 'Under Review'),
         ('accepted', 'Accepted'),
-        ('rejected', 'Rejected'),
+        ('rejected', 'Declined'),
     ]
 
     YEAR_CHOICES = [
@@ -126,6 +126,7 @@ class IdeaSubmission(models.Model):
     email = models.EmailField()
     year = models.CharField(max_length=10, choices=YEAR_CHOICES)
     branch = models.CharField(max_length=20, choices=BRANCH_CHOICES)
+    branch_other = models.CharField(max_length=100, blank=True)
     title = models.CharField(max_length=200)
     description = models.TextField()
     track = models.CharField(max_length=20, choices=TRACK_CHOICES, default='other')
